@@ -17,10 +17,14 @@ Knöpfe und Menüs von GitHub stehen in **Fettschrift**, mit dem englischen Wort
 
 ## Pull Requests von Dependabot
 
-Dependabot ist ein Dienst von GitHub. Er prüft jeden Monat, ob es neuere Versionen der verwendeten Software-Bausteine gibt, und schlägt jede Aktualisierung als eigenen Pull Request vor (einen Änderungsantrag im Repository). Du findest diese Anträge im Reiter **Pull requests**; als Autor steht dort «dependabot». Der Titel beginnt mit einem dieser Wörter:
+Unter **Pull requests** erscheinen etwa einmal im Monat (bei bekannten Sicherheitslücken auch sofort) automatische Änderungsanträge vom Absender `dependabot`. **Das ist normaler Unterhalt und kein Hinweis auf einen Fehler in Lectora.**
 
-- **«Aktionen:»** – ein Baustein für die automatischen Abläufe bei GitHub (Workflows in GitHub Actions), zum Beispiel `actions/checkout`.
-- **«pip:»** – ein Werkzeug für die automatischen Tests in Python (Programmiersprache), zum Beispiel `playwright` oder `python-docx`.
+**Was ist Dependabot und wozu dient das?** Dependabot ist der eingebaute Aktualisierungsdienst von GitHub (Einstellung `.github/dependabot.yml`). Er prüft jeden Monat, ob es neuere Versionen der verwendeten Software-Bausteine gibt, und schlägt jede Aktualisierung als eigenen Pull Request vor. Das dient zwei Zielen: Sicherheitslücken in eingebundenen Bausteinen schliessen und die automatischen Prüf- und Release-Abläufe auf GitHub langfristig lauffähig halten (GitHub schaltet ältere Bausteine irgendwann ab).
+
+Du findest diese Anträge im Reiter **Pull requests**; als Autor steht dort «dependabot». Der Titel beginnt mit einem dieser Wörter:
+
+- **«Aktionen:»** – ein Baustein für die automatischen Abläufe bei GitHub (Workflows in GitHub Actions), zum Beispiel `actions/checkout`. Ändert `Lectora.html` selbst **nicht**.
+- **«pip:»** – ein Werkzeug für die automatischen Tests in Python (Programmiersprache), zum Beispiel `playwright` oder `python-docx`. Ändert `Lectora.html` selbst **nicht**.
 - **«npm:»** – ein Paket aus Node.js (JavaScript-Umgebung). `axe-core` dient nur den Tests. JSZip (`jszip`), PDF.js (`pdfjs-dist`) und pdf-lib (`pdf-lib`) sind dagegen in Lectora eingebettet, ebenso die Schriften (`@fontsource/…`) und die Icons (`lucide-static`).
 
 GitHub prüft jeden Pull Request automatisch mit denselben Tests wie jede andere Änderung. Öffne den Pull Request und sieh ganz unten auf der Seite nach: Dort stehen die beiden Prüfungen «Logik, Export, Hygiene» und «Oberfläche, Barrierefreiheit, Offline-Ausgabe». Warte, bis beide abgeschlossen sind (etwa eine halbe bis eine Stunde). Du siehst dann neben jeder Prüfung einen grünen Haken (bestanden) oder ein rotes Kreuz (gescheitert).
