@@ -184,7 +184,7 @@ def update_tests(pw):
 
     # Ausgabe ohne Versionsabfrage: connect-src 'none', kein Code, keine Anfrage
     nc = open(OFFLINE_NOCHECK_FILE, encoding='utf-8').read() if os.path.exists(OFFLINE_NOCHECK_FILE) else ''
-    check(bool(nc) and "connect-src 'none'" in nc and 'raw.githubusercontent.com' not in nc and 'DP.updateCheck=false;' in nc and '=== update.js ===' not in nc, 'Ausgabe ohne Versionsabfrage: connect-src none, weder Adresse noch Modul im Code')
+    check(bool(nc) and "connect-src 'none'" in nc and VERSION_URL not in nc and 'DP.updateCheck=false;' in nc and '=== update.js ===' not in nc, 'Ausgabe ohne Versionsabfrage: connect-src none, weder Adresse noch Modul im Code')
     if nc:
         ctx, pg, seen, ev = start(vbody(), target='file://' + OFFLINE_NOCHECK_FILE); pg.wait_for_timeout(2000)
         net = [r.url for r in ev['reqs'] if not r.url.startswith(('file:', 'blob:', 'data:'))]

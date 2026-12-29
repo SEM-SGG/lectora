@@ -237,7 +237,7 @@
     if (slide) parts.push(t('loc.slide', { n: slide }));
     if (page) parts.push(t('loc.page', { n: page }));
     if (p) {
-      if (p.kind === 'fn') parts.push(t('loc.fn'));
+      if (p.kind === 'fn') parts.push(t(p.loc.end ? 'loc.en' : 'loc.fn'));
       const sec = p.kind === 'h' || p.kind === 'title' ? p : (p.loc.sec != null ? doc.paras[p.loc.sec] : null);
       if (sec && !slide) parts.push(sec.text.length > 48 ? sec.text.slice(0, 46).trim() + '…' : sec.text);
       if (doc.format === 'docx' && p.kind !== 'fn') parts.push(t('loc.para', { n: p.i + 1 }));
@@ -1472,7 +1472,7 @@
   }
   function paraLoc(doc, i) {
     const p = doc.paras[i];
-    return p.loc.slide ? t('loc.slide', { n: p.loc.slide }) : p.loc.page ? t('loc.page', { n: p.loc.page }) : p.kind === 'fn' ? t('loc.fn') : t('loc.para', { n: i + 1 });
+    return p.loc.slide ? t('loc.slide', { n: p.loc.slide }) : p.loc.page ? t('loc.page', { n: p.loc.page }) : p.kind === 'fn' ? t(p.loc.end ? 'loc.en' : 'loc.fn') : t('loc.para', { n: i + 1 });
   }
   const accParas = (all) => Array.from(new Set(all.filter(f => f.fix && f.para != null && stOf(f) === 'accepted').map(f => f.para))).sort((a, b) => a - b);
   function copyPara(doc, i) {
@@ -1692,12 +1692,13 @@
     const rows = h('div', { class: 'dv-rows' });
     const n = Math.min(doc.paras.length, S.paraLimit);
     const sep = (label, fs) => h('div', { class: 'dv-row dv-row-sep' + (fs && fs.some(f => f.id === S.sel) ? ' sel' : '') }, h('div', { class: 'dv-sep' }, h('span', null, label)), h('div', { class: 'dv-margin' }, fs && fs.length ? h('div', { class: 'dv-stack' }, fs.map(f => marginCard(f, doc, false))) : null));
-    let lastLoc = null, fnSep = false;
+    let lastLoc = null, fnSep = null;
     for (let i = 0; i < n; i++) {
       const p = doc.paras[i];
       const loc = doc.format === 'pdf' ? p.loc.page : doc.format === 'pptx' ? p.loc.slide : null;
       if (loc != null && loc !== lastLoc) { app(rows, sep(t(doc.format === 'pdf' ? 'loc.page' : 'loc.slide', { n: loc }), bySlide.get(loc))); lastLoc = loc; }
-      if (p.kind === 'fn' && !fnSep) { app(rows, sep(t('dv.fn'))); fnSep = true; }
+      const sepKey = p.kind === 'fn' ? (p.loc.end ? 'dv.en' : 'dv.fn') : null;
+      if (sepKey && sepKey !== fnSep) { app(rows, sep(t(sepKey))); fnSep = sepKey; }
       app(rows, buildRow(doc, i, byPara.get(i) || [], canCopy));
     }
     // Verbindungslinie zwischen gewählter Randkarte und Textstelle (Überlagerung ohne Zeigerereignisse)
@@ -1823,6 +1824,7 @@
     app(page, summaryCard(doc));
     if (RC) app(page, rcBand(doc, RC));
     if (doc.meta.classification) app(page, h('div', { class: 'notice' }, icon('gpp_maybe'), h('span', null, t('f.F06', { label: doc.meta.classification.label }))));
+    if (doc.meta.notes) app(page, h('div', { class: 'notice', 'data-fid': 'notes-hint' }, icon('info'), h('span', null, tn('chk.notes', doc.meta.notes))));
     const chp = changedParams(true);
     if (chp.length) {
       const crits = Array.from(new Set(chp.map(p => p.crit)));

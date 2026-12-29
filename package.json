@@ -7,7 +7,7 @@
   "repository": { "type": "git", "url": "https://github.com/SEM-SGG/lectora.git" },
   "engines": { "node": ">=20" },
   "scripts": {
-    "build": "node build.mjs --local && node build.mjs && node build.mjs --offline",
+    "build": "node build.mjs --local && node build.mjs && node build.mjs --offline && node build.mjs --offline --no-update-check",
     "build:artefakt": "node build.mjs",
     "build:test": "node build.mjs --local",
     "build:offline": "node build.mjs --offline",

@@ -20,7 +20,9 @@ const ALLOWED = {
   'ui.js': { src: 3, worker: 1, innerHTML: 1 }   // Bibliotheken pdf.js, Worker, pdf-lib (Artefakt: mit Integritätsprüfung); blob:-Worker offline; Icons aus dem Build
 };
 let errors = 0, n = 0;
-const files = ['dist/index.html', 'dist-local/index.html'].concat(fs.existsSync(path.join(ROOT, 'dist-offline')) ? fs.readdirSync(path.join(ROOT, 'dist-offline')).map(f => 'dist-offline/' + f) : []);
+const VER = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+// Alle vier Ausgaben dieser Version müssen da sein; liegen gebliebene Dateien anderer Versionen zählen nicht
+const files = ['dist/index.html', 'dist-local/index.html', `dist-offline/Lectora-${VER}.html`, `dist-offline/Lectora-${VER}-ohne-Versionsabfrage.html`];
 for (const f of files) {
   const p = path.join(ROOT, f); if (!fs.existsSync(p)) { console.log('FEHLER fehlt:', f, '(zuerst bauen)'); errors++; continue; }
   const html = fs.readFileSync(p, 'utf8');
