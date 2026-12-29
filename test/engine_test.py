@@ -65,6 +65,12 @@ def soffice(profil):
     Zwei Aufrufe mit demselben Profil stören sich, wenn Tests gleichzeitig laufen."""
     return [os.environ.get('LECTORA_SOFFICE', 'soffice'), '-env:UserInstallation=file://' + os.path.join(os.path.abspath(profil), 'lo-profil'), '--headless', '--norestore']
 
+# axe-core auf der ruhenden Seite: Laufende Bewegungen (Einblenden einer Kurzinfo, eines Dialogs) werden abgewartet, sonst misst axe Farben
+# mitten im Übergang. Endlose Bewegungen (Fortschritt) zählen nicht. Ergebnis: Liste der Verstösse.
+AXE_RUN = '''Promise.all(document.getAnimations().filter(a => a.effect && Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => a.finished.catch(() => {})))
+  .then(() => axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]}}))
+  .then(r => r.violations.map(v => v.id + " " + v.nodes.length + " " + v.nodes[0].html.slice(0, 120)))'''
+
 def b64(name): return base64.b64encode(open(os.path.join(FX, name), 'rb').read()).decode()
 if __name__ == '__main__':
     serve('engine')
