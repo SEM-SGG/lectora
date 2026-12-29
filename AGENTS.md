@@ -28,12 +28,12 @@ Eine einzelne HTML-Seite, die Verwaltungsdokumente (Word, PDF, PowerPoint) auf D
 
 ## Produktdokumentation
 
-`docs/lectora-dokumentation.html` ist die Produktdokumentation in Deutsch, Französisch und Italienisch; GitHub Pages liefert sie unter `https://sem-sgg.github.io/lectora/dokumentation.html` aus (Workflows `release` und `pages`).
+`docs/dokumentation/index.html` ist die Produktdokumentation in Deutsch, Französisch und Italienisch; GitHub Pages liefert sie unter `https://sem-sgg.github.io/lectora/dokumentation.html` aus (Workflows `release` und `pages`).
 
 - **Jede Änderung an Funktion, Oberfläche oder Bedienweg zieht die Produktdokumentation in allen drei Sprachen nach**: Texte, Kennzahlen, Versionsangaben und, wo sich die Oberfläche sichtbar ändert, die eingebetteten Bildschirmfotos.
 - **Die Beschreibung jedes Pull Request enthält die Zeile** «Produktdokumentation: nachgeführt» oder «Produktdokumentation: nicht betroffen, weil …» (mit Grund). Die Vorlage `.github/pull_request_template.md` enthält sie.
 - `tools/release_check.py` prüft die Versionsangaben (erste und zweite Zahl wie `package.json`, die letzte nicht höher), `tools/doku_check.py` nach dem Build die Kennzahlen (Kriterien je Kategorie, Erlasse, Dateigrössen in MB mit 5 Prozent Spielraum). Ändert sich eine Angabe, die keine der Prüfungen kennt, ergänze die Prüfung.
-- Die Datei ist zu gross für den Editor von GitHub. Bearbeite sie mit einem Skript, das nur die betroffenen Textstellen ersetzt, und lass die eingebetteten Bilder und Schriften unverändert, ausser du ersetzt ein Bildschirmfoto bewusst.
+- Text und Bilder sind getrennt: Bildschirmfotos als `docs/dokumentation/bilder/<name>_<sprache>.webp` (verlustfrei, 2560 × 1600), Schriften in `schriften/`. `index.html` lässt sich direkt im Browser öffnen; `python3 tools/doku_bauen.py` baut daraus die eine Datei für GitHub Pages (`dist-doku/dokumentation.html`).
 
 ## Pull Requests von Dependabot
 
@@ -71,6 +71,7 @@ python3 test/run.py ui_test.py           # ein Test
 npm run lint                             # ESLint: unbekannte Namen, toter Code, unsichtbare Zeichen
 python3 tools/hygiene.py                 # nichts Internes im Repository (Dateien)
 python3 tools/hygiene.py --commits       # nichts Internes in Commits (Autor, Adresse, Nachricht)
+python3 tools/doku_bauen.py              # Produktdokumentation als eine Datei (dist-doku/)
 python3 tools/doku_check.py              # Kennzahlen der Produktdokumentation (nach dem Build)
 ```
 
@@ -102,4 +103,4 @@ Einzelheiten zu Tests, Gruppen und Umgebungsvariablen: [docs/entwicklung.md](doc
 | Profile | [docs/profile.md](docs/profile.md) |
 | Rückmeldungen, Fehlalarme | [docs/rueckmeldungen.md](docs/rueckmeldungen.md) |
 | Datenschutz | [docs/datenschutz.md](docs/datenschutz.md) |
-| Produktdokumentation (DE, FR, IT), im Web unter `sem-sgg.github.io/lectora/dokumentation.html` | [docs/lectora-dokumentation.html](docs/lectora-dokumentation.html) |
+| Produktdokumentation (DE, FR, IT), im Web unter `sem-sgg.github.io/lectora/dokumentation.html` | [docs/dokumentation/index.html](docs/dokumentation/index.html) |

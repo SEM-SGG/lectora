@@ -51,7 +51,7 @@ Eine Versionsnummer hat drei Zahlen: **X.Y.Z**, zum Beispiel 2.0.1. Erhöhe gena
 - **Y** (Nebenversion): neue Kriterien, neue Funktionen, andere Startwerte der Standardprofile. Aus 2.0.1 wird 2.1.0.
 - **X** (Hauptversion): Alte Prüfprofile oder Rückmeldedateien passen nicht mehr, oder Bedienung und Ergebnisse ändern sich grundlegend. Aus 2.1.0 wird 3.0.0.
 
-**Produktdokumentation:** Sie nennt die Version, die sie beschreibt. Bei einer Korrekturversion (Z) bleibt sie, wie sie ist. Erhöhst du X oder Y, muss sie vorher nachgeführt sein; sonst scheitern die Prüfungen mit der Meldung «docs/lectora-dokumentation.html beschreibt die Version …». Die Datei ist zu gross, um sie im Browser zu bearbeiten. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Meist hat der Agent, der die neuen Funktionen gebaut hat, die Dokumentation schon nachgeführt.
+**Produktdokumentation:** Sie nennt die Version, die sie beschreibt. Bei einer Korrekturversion (Z) bleibt sie, wie sie ist. Erhöhst du X oder Y, muss sie vorher nachgeführt sein; sonst scheitern die Prüfungen mit der Meldung «docs/dokumentation/index.html beschreibt die Version …». Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Meist hat der Agent, der die neuen Funktionen gebaut hat, die Dokumentation schon nachgeführt.
 
 Eine Nummer, für die schon ein Tag oder ein Release besteht, verwendest du nie noch einmal. Scheitert ein Lauf, bevor er den Tag gesetzt hat, ist die Nummer noch frei. Der Workflow sagt dir, wenn sie es nicht ist.
 
@@ -182,7 +182,7 @@ Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa 1
 | «version.json ist nach der Änderung kein gültiges JSON mehr (Zeile 4, Spalte 3). …» | JSON ist das Format dieser Datei; ein einziges falsches Zeichen macht sie unlesbar. Meist fehlt ein Komma am Zeilenende oder ein Anführungszeichen. Vergleiche Zeichen für Zeichen mit dem Beispiel in Schritt 1b. |
 | «version.json: Der Hinweis auf Französisch enthält etwas, das wie eine Adresse aussieht …» | Entferne die Adresse oder den Dateinamen aus dem Hinweis. |
 | «version.json: Der Hinweis auf Italienisch hat 230 Zeichen, erlaubt sind 200. …» | Kürze den Hinweis. |
-| «docs/lectora-dokumentation.html beschreibt die Version 2.0.1, die Version ist aber 2.1.0. …» | Eine Neben- oder Hauptversion braucht eine nachgeführte Produktdokumentation. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Er ändert die Datei im selben Zweig oder in einem eigenen Pull Request. |
+| «docs/dokumentation/index.html beschreibt die Version 2.0.1, die Version ist aber 2.1.0. …» | Eine Neben- oder Hauptversion braucht eine nachgeführte Produktdokumentation. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Er ändert die Datei im selben Zweig oder in einem eigenen Pull Request. |
 
 Jede Korrektur machst du wie in Schritt 1b: Zweig `version-2.0.1` wählen, Datei bearbeiten, **Commit directly to the `version-2.0.1` branch**¹. Die Prüfungen starten danach von selbst neu.
 
@@ -327,7 +327,7 @@ Für Interessierte und für die Fehlersuche. Die Datei ist `.github/workflows/re
    - `tools/release_stand.py` prüft beim Start von Hand: Es gibt noch keinen Tag und kein Release mit dieser Nummer.
    - Erst dann baut er alle Ausgaben und führt alle Tests aus.
 2. **GitHub Release:** Beim Start von Hand setzt er jetzt den Tag `vX.Y.Z` auf genau den geprüften Stand. Besteht der Tag inzwischen, bricht er ab, statt einen fremden Tag zu übernehmen. Dann legt er das Release an, mit `Lectora.html`, `Lectora-X.Y.Z.html`, `SHA256SUMS.txt` und dem Text aus `CHANGELOG.md`.
-3. **GitHub Pages:** Er legt dieselbe geprüfte Datei als Webseite ab, zusammen mit der `version.json` dieser Version und der Produktdokumentation (`docs/lectora-dokumentation.html` als `dokumentation.html`). **Erst jetzt** sehen die verteilten Kopien die neue Version.
+3. **GitHub Pages:** Er legt dieselbe geprüfte Datei als Webseite ab, zusammen mit der `version.json` dieser Version und der Produktdokumentation (gebaut aus `docs/dokumentation/`, als `dokumentation.html`). **Erst jetzt** sehen die verteilten Kopien die neue Version.
 
 Scheitert ein Test, entsteht weder Tag noch Release noch Webseite.
 

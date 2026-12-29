@@ -43,7 +43,7 @@ Gibt es eine neuere Version, zeigt Lectora oben einen Hinweis mit dem Knopf «Ne
 
 ## Produktdokumentation
 
-Die Produktdokumentation erklärt auf Deutsch, Französisch und Italienisch, was Lectora tut, wie der Arbeitsablauf aussieht, welche Ausgaben es gibt und wie Lectora mit deinen Dokumenten umgeht: [sem-sgg.github.io/lectora/dokumentation.html](https://sem-sgg.github.io/lectora/dokumentation.html). Bei jeder Veröffentlichung übernimmt die Webseite die aktuelle Fassung aus [`docs/lectora-dokumentation.html`](docs/lectora-dokumentation.html). Auch die Anleitung in Lectora verlinkt sie im Abschnitt «Hilfe und Rückmeldung».
+Die Produktdokumentation erklärt auf Deutsch, Französisch und Italienisch, was Lectora tut, wie der Arbeitsablauf aussieht, welche Ausgaben es gibt und wie Lectora mit deinen Dokumenten umgeht: [sem-sgg.github.io/lectora/dokumentation.html](https://sem-sgg.github.io/lectora/dokumentation.html). Bei jeder Veröffentlichung übernimmt die Webseite die aktuelle Fassung aus [`docs/dokumentation/index.html`](docs/dokumentation/index.html). Auch die Anleitung in Lectora verlinkt sie im Abschnitt «Hilfe und Rückmeldung».
 
 ## Datenregel
 

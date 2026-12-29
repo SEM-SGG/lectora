@@ -83,7 +83,7 @@ Das Etikett hängt an einem einzigen Schalter: der Zeile `const BETA = true;` am
 ```text
 Im Repository SEM-SGG/lectora ist die Erprobung abgeschlossen. Entferne die BETA-Kennzeichnung nach AGENTS.md: Setze in
 src/ui.js den Schalter auf «const BETA = false;». Entferne den Hinweis auf die Erprobung und das Etikett aus
-docs/lectora-dokumentation.html (DE, FR, IT, Abschnitt «Hilfe und Rückmeldung») und den Abschnitt «BETA-Kennzeichnung
+docs/dokumentation/index.html (DE, FR, IT, Abschnitt «Hilfe und Rückmeldung») und den Abschnitt «BETA-Kennzeichnung
 entfernen» aus docs/pflege.md. Das Käfersymbol und das Formular «Wunsch oder Änderungsvorschlag» bleiben. Ergänze
 CHANGELOG.md, führe alle Tests aus (npm test) und lege einen Pull Request gegen main an.
 ```
@@ -96,17 +96,17 @@ So schliesst du den Vorgang ab:
 
 ## Produktdokumentation
 
-Die Produktdokumentation (`docs/lectora-dokumentation.html`, im Web unter [sem-sgg.github.io/lectora/dokumentation.html](https://sem-sgg.github.io/lectora/dokumentation.html)) muss zum aktuellen Stand von Lectora passen. Wer eine Funktion, die Oberfläche oder einen Bedienweg ändert, führt sie auf Deutsch, Französisch und Italienisch nach; das verlangt [AGENTS.md](../AGENTS.md#produktdokumentation). Jeder Pull Request nennt in seiner Beschreibung, ob die Dokumentation nachgeführt ist.
+Die Produktdokumentation (`docs/dokumentation/index.html`, im Web unter [sem-sgg.github.io/lectora/dokumentation.html](https://sem-sgg.github.io/lectora/dokumentation.html)) muss zum aktuellen Stand von Lectora passen. Wer eine Funktion, die Oberfläche oder einen Bedienweg ändert, führt sie auf Deutsch, Französisch und Italienisch nach; das verlangt [AGENTS.md](../AGENTS.md#produktdokumentation). Jeder Pull Request nennt in seiner Beschreibung, ob die Dokumentation nachgeführt ist.
 
 Zwei automatische Prüfungen kontrollieren das. Scheitert eine davon (rotes Kreuz bei den Prüfungen → **Details**), sagt ihre Meldung, was nicht stimmt und wie es zu beheben ist:
 
 - `tools/release_check.py` (erster Schritt der Prüfungen und der Veröffentlichung): prüft die Versionsangaben in der Dokumentation. Erste und zweite Zahl müssen mit `package.json` übereinstimmen. Bei einer Korrekturversion (nur die letzte Zahl steigt) musst du die Dokumentation also nicht ändern; bei einer Neben- oder Hauptversion schon. Die Meldung nennt die Datei, die Version in der Dokumentation, die erwartete Version und die Behebung (meist einen Auftrag an einen Agenten), aber keine Zeilennummer.
 - `tools/doku_check.py` (läuft nach dem Bauen): prüft, ob die Zahl der Kriterien, die Zahl der Erlasse und die Dateigrössen zum aktuellen Stand passen. Die Meldung nennt die Datei, die Zeile, die veraltete Angabe und den richtigen Wert.
 
-Die Datei ist zu gross, um sie im Browser zu bearbeiten. Meldet eine der Prüfungen eine Abweichung, kopierst du die Meldung und gibst sie mit diesem Auftrag an einen KI-Agenten:
+Kleine Textkorrekturen kannst du auf GitHub direkt in `docs/dokumentation/index.html` machen (alle drei Sprachen). Die Bildschirmfotos liegen daneben im Ordner `bilder`. Meldet eine der Prüfungen eine Abweichung, kopierst du die Meldung und gibst sie mit diesem Auftrag an einen KI-Agenten:
 
 ```text
 Im Repository SEM-SGG/lectora meldet die Prüfung der Produktdokumentation: <Meldung hier einfügen>. Ziehe
-docs/lectora-dokumentation.html nach AGENTS.md nach: Versionsangaben, Kennzahlen und betroffene Texte in Deutsch,
+docs/dokumentation/index.html nach AGENTS.md nach: Versionsangaben, Kennzahlen und betroffene Texte in Deutsch,
 Französisch und Italienisch. Lege einen Pull Request gegen main an.
 ```

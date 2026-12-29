@@ -4,7 +4,7 @@
 
 Produktdokumentation: nachgeführt
 <!-- oder: «Produktdokumentation: nicht betroffen, weil …» (mit Grund). Bei jeder Änderung an Funktion, Oberfläche oder Bedienweg
-     muss docs/lectora-dokumentation.html in allen drei Sprachen nachgeführt werden (AGENTS.md, Abschnitt «Produktdokumentation»). -->
+     muss docs/dokumentation/index.html in allen drei Sprachen nachgeführt werden (AGENTS.md, Abschnitt «Produktdokumentation»). -->
 
 ## Prüfliste
 
@@ -17,5 +17,5 @@ Produktdokumentation: nachgeführt
 - [ ] `python3 tools/hygiene.py`: 0 Befunde (nichts Internes, keine echten Dokumente)
 - [ ] `CHANGELOG.md` ergänzt (bei Änderungen für Nutzerinnen und Nutzer)
 - [ ] Dokumentation in `docs/` angepasst, wo nötig
-- [ ] Produktdokumentation (`docs/lectora-dokumentation.html`, DE, FR, IT) nachgeführt oder begründet nicht betroffen; `python3 tools/doku_check.py` ohne Abweichung
+- [ ] Produktdokumentation (`docs/dokumentation/index.html`, DE, FR, IT) nachgeführt oder begründet nicht betroffen; `python3 tools/doku_check.py` ohne Abweichung
 - [ ] Kein Inhalt mit Vermerk INTERN oder höher, keine Personendaten (Datenregel der SGG, README.md)

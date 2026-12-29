@@ -115,9 +115,10 @@ ok('name: veroeffentlichung' in P and R.count('name: veroeffentlichung') == 1 an
 ok('if:' not in G.split('steps:')[0] and 'event_name' not in G, 'release: Auftrag pages gleich für beide Wege')
 seite = step(G, 'Seite zusammenstellen')
 ok('sha256sum -c SHA256SUMS.txt' in seite and 'cmp veroeffentlichung/Lectora.html' in seite and 'cp veroeffentlichung/Lectora.html site/index.html' in seite, 'release: Pages prüft Prüfsummen und nimmt genau die geprüfte Datei')
-ok('cp docs/lectora-dokumentation.html veroeffentlichung/dokumentation.html' in P and 'cp veroeffentlichung/dokumentation.html site/dokumentation.html' in seite,
+ok('python3 tools/doku_bauen.py --nach veroeffentlichung/dokumentation.html' in P and 'cp veroeffentlichung/dokumentation.html site/dokumentation.html' in seite,
    'release: Produktdokumentation des geprüften Stands auf GitHub Pages als dokumentation.html')
-ok('site/dokumentation.html' in wf['pages.yml'] and 'origin/main:docs/lectora-dokumentation.html' in wf['pages.yml'], 'pages: Produktdokumentation vom Tag, sonst von main')
+ok('site/dokumentation.html' in wf['pages.yml'] and 'git archive origin/main docs/dokumentation tools/doku_bauen.py' in wf['pages.yml'] and 'cp docs/lectora-dokumentation.html' in wf['pages.yml'],
+   'pages: Produktdokumentation vom Tag (gebaut, bis 2.2.0 die fertige Datei), sonst von main')
 ok(timeout(P) >= 120 and timeout(R) >= 10 and timeout(G) >= 15 and timeout(jobs(p := wf['pages.yml'])['pages']) >= 15, 'release: Zeitlimits mit Reserve (alle Tests mit Systempaketen; deploy-pages wartet bis 10 Minuten)')
 e = wf['erlasse.yml']
 ok('persist-credentials: false' in e and 'x-access-token:${GH_TOKEN}' in e, 'erlasse: kein Token im Arbeitsverzeichnis; geschoben nur im letzten Schritt')

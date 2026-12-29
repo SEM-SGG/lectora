@@ -131,7 +131,7 @@ profile/        Standardprofile der Sektion (JSON), beim Build eingebettet
 test/           Tests, Testläufer run.py, Office-Prüfung, Testdokumente (fixtures/), Referenzkorpus (corpus/)
 tools/          Werkzeuge: Hygiene, Lizenzhinweise, Abgleich der Erlasstabelle, Release-Prüfung, Normalisierung
 design/         Design-Tokens (Carbon), Akzentfarben, Quellen der Erlasstabelle
-docs/           diese Dokumentation, Bilder
+docs/           diese Dokumentation, Bilder; docs/dokumentation/ ist die Quelle der Produktdokumentation (tools/doku_bauen.py)
 .github/        Workflows, Vorlagen für Issues und Pull Requests
 build.mjs       Build der drei Ausgaben
 version.json    Version und Hinweis für die Versionsabfrage der Offline-Ausgabe

@@ -17,7 +17,7 @@ Datei bestimmt ihr Inhalt (Signatur), nicht die Endung: Eine umbenannte Word-Dat
     Kommentarautoren (Word, PowerPoint klassisch und modern), Bilder in der Datei (EXIF, PNG-Text); PDF: Info, XMP, Autoren von
     Anmerkungen, Namen von Anhängen
   - andere ZIP-Archive: nicht im Repository
-  - Bilder (PNG, JPEG): Metadaten (PNG-Text, EXIF) nach denselben Regeln
+  - Bilder (PNG, JPEG, WebP): Metadaten (PNG-Text, EXIF, XMP) nach denselben Regeln; Schriften nur mit bekannter Prüfsumme (SCHRIFTEN)
   - optional: eigene Sperrliste (eine Zeichenfolge je Zeile, als ganzes Wort gesucht, z. B. Namen von Personen oder interne Bezeichnungen) in einer Datei
     ausserhalb des Repositorys: LECTORA_HYGIENE_SPERRLISTE=/pfad/zur/liste (in GitHub Actions aus dem Secret LECTORA_HYGIENE_SPERRLISTE).
     Die Liste selbst gehört nie ins Repository.
@@ -27,7 +27,7 @@ Zeilen, die Werkzeuge für KI-Sitzungen anhängen («Co-Authored-By: …», «Cl
 
 Verwendung: python3 tools/hygiene.py [--commits] [--verbose] [--root VERZEICHNIS]. Exit-Code 0 = sauber, 1 = Befunde.
 """
-import io, os, re, subprocess, sys, zipfile
+import hashlib, io, os, re, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FICTIONAL = {'Dana Muster', 'Kai Beispiel', 'Lectora', 'python-docx', 'Writer', 'LibreOffice', '', 'Python-pptx', 'python-pptx', 'Steve Canny', 'Office User', 'Microsoft Office User'}
@@ -80,8 +80,20 @@ def scan_text(name, text, deny, findings, emails_ok=False):
         if re.search(r'(?<!\w)' + re.escape(d) + r'(?!\w)', text, re.I): findings.append(f'{name}: Eintrag der Sperrliste gefunden («{d[:2]}…», {len(d)} Zeichen)')
 
 
+# Schriften der Produktdokumentation: unverändert aus @fontsource (IBM Plex), SHA-256. Eine andere Schriftdatei ist ein Befund.
+SCHRIFTEN = {
+    '08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7',  # ibm-plex-mono-latin-400-normal.woff2
+    'c4557c8a3ca4284da9445c144dd302689b723a6b95e5e4e140211a6132d8e0be',  # ibm-plex-sans-latin-300-normal.woff2
+    '6de912e531b6c98084f1b2d5e5a91bad77be4e68bc4e396e43c46fc435e5f3d9',  # ibm-plex-sans-latin-400-italic.woff2
+    '3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e',  # ibm-plex-sans-latin-400-normal.woff2
+    '8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f',  # ibm-plex-sans-latin-600-normal.woff2
+    'd3f861b1ca55e50ca94de4c1756cb0d67c73de615172adf6b5b2078d939c723a',  # ibm-plex-serif-latin-400-italic.woff2
+    'cb2c5eee2c0a43ff30d2365407c7bc8b20e3bd90720a4a64102ba0b328022a02',  # ibm-plex-serif-latin-400-normal.woff2
+}
+
+
 def image_meta(data):
-    """Text aus Bild-Metadaten: PNG-Textblöcke und EXIF (JPEG, PNG). Leer, wenn nichts lesbar ist."""
+    """Text aus Bild-Metadaten: PNG-Textblöcke, EXIF (JPEG, PNG, WebP) und XMP (WebP). Leer, wenn nichts lesbar ist."""
     parts = [c.decode('latin-1') for c in re.findall(rb'(?:tEXt|iTXt|zTXt)([\x20-\x7e\x00]{1,400})', data[:200000])]
     try:
         from PIL import Image
@@ -192,8 +204,9 @@ def scan_files(root, deny, findings):
             elif os.path.basename(f) not in gen and not (os.path.splitext(os.path.basename(f))[0] + '.docx' in gen and 'to_pdf(' in gen): findings.append(f'{f}: nicht von test/make_fixtures.py erzeugt (Dateiname fehlt im Generator)')
             pdf_scan(f, p, deny, findings)
             continue
-        if data[:8] == b'\x89PNG\r\n\x1a\n' or data[:3] == b'\xff\xd8\xff':
+        if data[:8] == b'\x89PNG\r\n\x1a\n' or data[:3] == b'\xff\xd8\xff' or (data[:4] == b'RIFF' and data[8:12] == b'WEBP'):
             image_scan(f, data, deny, findings); continue
+        if data[:4] == b'wOF2' and hashlib.sha256(data).hexdigest() in SCHRIFTEN: continue
         if b'\0' in data[:4096]:
             findings.append(f'{f}: Binärdatei unbekannter Art (nicht prüfbar)'); continue
         scan_text(f, data.decode('utf-8', 'replace'), deny, findings, emails_ok=(f in ('THIRD-PARTY-NOTICES.md', 'package-lock.json')))

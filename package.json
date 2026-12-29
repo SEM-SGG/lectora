@@ -13,6 +13,7 @@
   },
   "scripts": {
     "build": "node build.mjs --local && node build.mjs && node build.mjs --offline && node build.mjs --offline --no-update-check",
+    "build:doku": "python3 tools/doku_bauen.py",
     "build:artefakt": "node build.mjs",
     "build:test": "node build.mjs --local",
     "build:offline": "node build.mjs --offline",
