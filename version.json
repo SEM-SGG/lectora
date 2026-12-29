@@ -1,9 +1,9 @@
 {
-  "version": "2.2.0",
-  "date": "2026-11-25",
+  "version": "2.3.0",
+  "date": "2026-12-29",
   "note": {
-    "de": "Erprobungsphase: Etikett BETA neben dem Namen. Neu oben ein Käfersymbol, um Fehler zu melden oder eine Änderung vorzuschlagen (öffnet GitHub).",
-    "fr": "Phase d’essai : mention BÊTA à côté du nom. Nouveau : un symbole d’insecte en haut pour signaler une erreur ou proposer une modification (ouvre GitHub).",
-    "it": "Fase di prova: etichetta BETA accanto al nome. Nuovo: un simbolo dell’insetto in alto per segnalare un errore o proporre una modifica (apre GitHub)."
+    "de": "Lectora erkennt Klassifizierungsvermerke an mehr Stellen, zum Beispiel in Wasserzeichen und im Folienmaster, und prüft Endnoten in Word.",
+    "fr": "Lectora reconnaît les mentions de classification à davantage d’endroits, par exemple dans les filigranes et le masque des diapositives, et contrôle les notes de fin dans Word.",
+    "it": "Lectora riconosce le indicazioni di classificazione in più punti, per esempio nelle filigrane e nello schema diapositiva, e verifica le note di chiusura in Word."
   }
 }

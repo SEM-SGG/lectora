@@ -30,11 +30,8 @@ updates:
       schriften-und-icons:
         patterns: ["@fontsource/*", "lucide-static"]
     ignore:
-      # pdf.js ab Version 4 gibt es nur noch als ES-Module. Lectora lädt pdf.js als klassisches Skript: in der Artefakt-Ausgabe von
-      # cdnjs mit Integritätsprüfung, in der Offline-Ausgabe eingebettet mit CSP-Hashes und einem Worker aus einer blob:-Adresse.
-      # Eine neue Hauptversion verlangt einen Umbau von build.mjs, der CSP und der PDF-Tests (Pull Request #7, 3 → 6).
-      # Die bekannte Lücke CVE-2024-4367 ist abgefangen (isEvalSupported: false, CSP ohne eval; docs/architektur.md, «Bekannte Punkte»).
-      # Den Umbau beauftragt die Sektion bewusst; dann diese Regel entfernen.
+      # Eine neue Hauptversion von pdf.js ändert Schnittstellen und verlangt neuere Browser (src/pdf-ergaenzung.js, docs/architektur.md,
+      # «Bekannte Punkte»). Den Wechsel beauftragt die Sektion bewusst; dann diese Regel entfernen.
       - dependency-name: pdfjs-dist
         update-types: ["version-update:semver-major"]
   - package-ecosystem: pip

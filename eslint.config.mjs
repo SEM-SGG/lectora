@@ -2,7 +2,7 @@
 // Aufruf: npm run lint. Läuft in der Testgruppe «schnell».
 const BROWSER = ['window', 'document', 'location', 'navigator', 'performance', 'console', 'fetch', 'atob', 'getComputedStyle', 'devicePixelRatio', 'innerWidth', 'innerHeight',
   'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'addEventListener', 'matchMedia', 'AbortController', 'Blob', 'File', 'URL', 'Worker', 'CSS',
-  'DOMParser', 'XMLSerializer', 'Node', 'NodeFilter', 'Element', 'HTMLElement', 'TextDecoder', 'TextEncoder', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'DOMException'];
+  'DOMParser', 'XMLSerializer', 'Node', 'NodeFilter', 'Element', 'HTMLElement', 'TextDecoder', 'TextEncoder', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'DOMException', 'Response', 'btoa'];
 // Bibliotheken, die als eigene Skripte in der Seite stehen (build.mjs)
 const LIBS = ['JSZip', 'pdfjsLib', 'PDFLib'];
 const NODE = ['process', 'console', 'Buffer', 'URL', 'globalThis'];

@@ -56,18 +56,18 @@
     const W = pdfjsLib.GlobalWorkerOptions;
     if (!DP.offline || W.workerPort) return;
     const src = $('pdfWorkerSrc');
-    if (src) W.workerPort = new Worker(URL.createObjectURL(new Blob([src.textContent], { type: 'text/javascript' })));
+    if (src) W.workerPort = new Worker(URL.createObjectURL(new Blob(['(' + DP.pdfErgaenzung + ')();\n', src.textContent], { type: 'text/javascript' })));
   }
   function loadPdfJs() {
     if (globalThis.pdfjsLib) { offlineWorker(); return Promise.resolve(); }
     if (!pdfLoading) pdfLoading = new Promise((ok, fail) => {
       const libs = globalThis.DP_LIBS || {};
-      const s = document.createElement('script'); s.src = libs.pdf;
+      const s = document.createElement('script'); s.type = 'module'; s.src = libs.pdf;
       if (libs.pdfSri) { s.integrity = libs.pdfSri; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer'; }
       // Artefakt- und Testausgabe: Die Hilfsdatei (Worker) kommt ebenfalls als Skript-Element mit Integritätsprüfung. pdf.js findet dann
       // globalThis.pdfjsWorker und liest PDF-Dateien im Hauptthread (kein nachgeladener Code ohne Prüfung).
       s.onload = () => {
-        const w = document.createElement('script'); w.src = libs.worker;
+        const w = document.createElement('script'); w.type = 'module'; w.src = libs.worker;
         if (libs.workerSri) { w.integrity = libs.workerSri; w.crossOrigin = 'anonymous'; w.referrerPolicy = 'no-referrer'; }
         w.onload = () => ok();
         w.onerror = () => { pdfLoading = null; fail(new Error('pdfjs')); };

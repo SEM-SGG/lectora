@@ -7,7 +7,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 /** Module, je eine Datei src/<name>.js; danach folgt die Oberfläche (uiSource). update.js nur mit Versionsabfrage. */
-export const MODULES = ['lang', 'erlasse', 'modal', 'i18n', 'parse', 'rules', 'align', 'recheck', 'profile', 'docx-export', 'annot-export', 'ai', 'duties'];
+export const MODULES = ['lang', 'erlasse', 'modal', 'i18n', 'pdf-ergaenzung', 'parse', 'rules', 'align', 'recheck', 'profile', 'docx-export', 'annot-export', 'ai', 'duties'];
 /** Teile der Oberfläche, src/ui/<name>.js. Sie bilden zusammen eine einzige Funktion und teilen sich Zustand und Hilfen: Eine Funktion
     ist in allen Teilen sichtbar, eine Konstante (const, let) beim Laden erst nach ihrem Teil. «start» steht am Schluss. */
 export const UI_PARTS = ['kern', 'bausteine', 'befunde', 'status', 'prueflaeufe', 'nachpruefung', 'profil', 'ki', 'ki-formulierung', 'ki-rueckuebersetzung', 'ki-pflichten',

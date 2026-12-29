@@ -41,7 +41,7 @@ print('   CSP:', re.sub(r"'sha256-[^']+'", "'sha256-…'", csp.group(1)))
 check(dirs.get('default-src') == ["'none'"] and dirs.get('connect-src') == [VERSION_URL] and dirs.get('worker-src') == ['blob:'] and dirs.get('img-src') == ['data:'] and dirs.get('font-src') == ['data:']
       and all(x.startswith("'sha256-") for x in dirs.get('script-src', [])) and all(x.startswith("'sha256-") for x in dirs.get('style-src', [])) and dirs.get('base-uri') == ["'none'"] and dirs.get('form-action') == ["'none'"],
       'CSP: default-src none, connect-src genau die Versionsdatei, Skripte und Stile nur über Hash, worker-src blob:, Bilder und Schriften data:')
-check(len(dirs['script-src']) == len(re.findall(r'<script>', html)), f'je eingebettetes Skript ein Hash ({len(dirs["script-src"])})')
+check(len(dirs['script-src']) == len(re.findall(r'<script(?: type="module")?>', html)), f'je eingebettetes Skript ein Hash ({len(dirs["script-src"])})')
 check('DP.offline=true;' in html, 'DP.offline=true in der Offline-Ausgabe')
 # Lizenzhinweise am Anfang der Datei (Kommentar): enthalten Adressen aus den Lizenztexten, werden nie geladen
 lic = re.match(r'<!DOCTYPE html>\n<!--([\s\S]*?)-->', html)
@@ -53,8 +53,9 @@ raw = re.findall(r'https://sem-sgg\.github\.io[^\s"\'`;)]*', code)
 check(raw and all(u in (VERSION_URL, DOC_URL) for u in raw) and raw.count(DOC_URL) == 1 and f"connect-src {VERSION_URL};" in html,
       f'sem-sgg.github.io nur als Adresse der Versionsdatei (CSP, src/update.js) und einmal als Link auf die Produktdokumentation ({len(raw)}×)')
 check('raw.githubusercontent.com' not in code, 'keine Adresse auf raw.githubusercontent.com (frühere Versionsabfrage)')
-# Erlaubt sind nur Kennungen, die nie geladen werden: XML-Namensräume (OOXML, SVG, XMP, XFA) und Quellenhinweise in den Lizenzköpfen
-NS_HOSTS = {'sem-sgg.github.io', 'schemas.openxmlformats.org', 'purl.oclc.org', 'purl.org', 'www.w3.org', 'ns.adobe.com', 'www.xfa.org', 'www.apache.org', 'github.com', 'raw.github.com', 'stuk.github.io', 'stuartk.com'}
+# Erlaubt sind nur Kennungen, die nie geladen werden: XML-Namensräume (OOXML, SVG, XMP, XFA) und Quellenhinweise in den Lizenzköpfen,
+# dazu foo.bar und example.com: pdf.js setzt sie als Basis ein, um relative Links zu zerlegen (new URL(…, basis)), und ruft sie nie auf
+NS_HOSTS = {'sem-sgg.github.io', 'schemas.openxmlformats.org', 'purl.oclc.org', 'purl.org', 'www.w3.org', 'ns.adobe.com', 'www.xfa.org', 'www.apache.org', 'github.com', 'raw.github.com', 'stuk.github.io', 'stuartk.com', 'foo.bar', 'example.com'}
 check(set(hosts) <= NS_HOSTS, 'Hostnamen nur als Namensraum oder Quellenhinweis (nie geladen): ' + ', '.join(hosts))
 
 INIT = r'''

@@ -356,13 +356,13 @@
   }
 
   async function parsePdf(buffer) {
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
+    const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)), verbosity: 0, disableFontFace: true, useSystemFonts: false }), pdf = await task.promise;
     const meta = { pages: pdf.numPages };
     // Lage der Textstellen für den PDF-Export mit Anmerkungen: Textstücke, Seiten und je Absatz die Herkunft jedes Zeichens
     const geo = { items: [], pages: [], maps: null };
     const props = [], stamps = [];
     try { const md = await pdf.getMetadata(); meta.title = (md.info && md.info.Title || '').trim(); meta.author = (md.info && md.info.Author || '').trim(); meta.pdfLang = md.info && md.info.Language || ''; for (const k of ['Subject', 'Keywords']) if (md.info && md.info[k]) props.push(String(md.info[k]).trim()); } catch (e) { /* ohne Metadaten weiter */ }
-    try { const mi = await pdf.getMarkInfo(); meta.tagged = !!(mi && mi.Marked); } catch (e) { meta.tagged = false; }
+    try { const mi = await pdf.getMarkInfo(); meta.tagged = !!(mi && mi.get('Marked')); } catch (e) { meta.tagged = false; }
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
@@ -412,7 +412,7 @@
       pages.push({ n, lines: lines.filter(l => l.text), h: vp.height });
       page.cleanup();
     }
-    await pdf.destroy();
+    await task.destroy();
     // Kopf- und Fusszeilen entfernen
     const norm = (t) => t.replace(/\d+/g, '#').toLowerCase();
     const freq = {};

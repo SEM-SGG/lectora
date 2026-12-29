@@ -41,7 +41,7 @@ Dependabot schlägt Updates für GitHub Actions (`Aktionen:`), Python-Werkzeuge 
 
 - **Updates von GitHub Actions und von Werkzeugen für Tests** führt die Fachperson zusammen, wenn «Prüfungen bestanden» grün ist. Zusammengehörige Updates kommen als ein Pull Request (`groups` in `.github/dependabot.yml`).
 - **Updates der eingebetteten Bibliotheken** (JSZip, PDF.js, pdf-lib) scheitern absichtlich, bis Prüfsumme (SHA-512) und Adresse auf cdnjs in `build.mjs` stehen. Die Fachperson beauftragt damit einen Agenten (kopierbarer Auftrag in `docs/pflege.md`); der Agent trägt Wert und Adresse ein, führt `node tools/notices.mjs --write` und alle Tests aus und legt einen eigenen Pull Request an.
-- **Hauptversionen, die einen Umbau verlangen**, schliesst Dependabot selbst, sobald die Fachperson `@dependabot ignore this major version` kommentiert. Für `pdfjs-dist` steht eine begründete `ignore`-Regel in `.github/dependabot.yml`; wer den Umbau auf ES-Module beauftragt bekommt, entfernt sie.
+- **Hauptversionen, die einen Umbau verlangen**, schliesst Dependabot selbst, sobald die Fachperson `@dependabot ignore this major version` kommentiert. Für `pdfjs-dist` steht eine begründete `ignore`-Regel in `.github/dependabot.yml`, weil sie neuere Browser verlangt (`src/pdf-ergaenzung.js`) und der Worker beim Build umgeformt wird (`classicWorker` in `build.mjs`).
 
 ## Gestaltung (Design System «Carbon»)
 

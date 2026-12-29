@@ -961,7 +961,7 @@
     'docs.list': 'Documents chargés', 'docs.words.one': '{n} mot', 'docs.words.other': '{n} mots', 'docs.pages.one': '{n} page', 'docs.pages.other': '{n} pages', 'docs.slides.one': '{n} diapositive', 'docs.slides.other': '{n} diapositives',
     'docs.f.lang': 'Langue du document', 'docs.f.type': 'Type de document', 'docs.open': 'Voir les constats', 'docs.remove': 'Retirer {name}', 'docs.removed': '{name} retiré.',
     'docs.classif': 'Mention de classification « {label} » détectée',
-    'chk.notes.one': 'Lectora ne contrôle pas les commentaires des diapositives (présents sur {n} diapositive).', 'chk.notes.other': 'Lectora ne contrôle pas les commentaires des diapositives (présents sur {n} diapositives).',
+    'chk.notes.one': 'Lectora ne contrôle pas les notes des diapositives (présentes sur {n} diapositive).', 'chk.notes.other': 'Lectora ne contrôle pas les notes des diapositives (présentes sur {n} diapositives).',
     'docs.fact1.t': 'Reste dans le navigateur', 'docs.fact1.d': 'Les fichiers restent dans la mémoire vive de cet onglet. L’outil ne conserve rien durablement.',
     'docs.fact2.t': '{n} critères contrôlés en local', 'docs.fact2.d': 'L’outil contrôle les éléments formels, la structure, la langue, les graphies, les renvois, la technique et la comparaison formelle des versions linguistiques sans transmettre de données. Le catalogue compte {all} critères au total, dont {ai} nécessitent le contrôle par IA.',
     'docs.fact3.t': 'IA uniquement à votre demande', 'docs.fact3.d': 'Claude contrôle la qualité du contenu et la fidélité de la traduction. Vous lancez vous-même chaque envoi.',

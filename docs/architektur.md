@@ -12,6 +12,7 @@ Die Skripte stehen in dieser Reihenfolge in der Seite. Jedes Modul hängt sich a
 | `erlasse.js` | `DP.erlasse` | Tabelle der Bundeserlasse (SR-Nummer, Abkürzungen, Kurztitel in drei Sprachen), eigene Erlasse |
 | `modal.js` | `DP.modal` | Modalverben: Pflicht, Verbot, Erlaubnis, Empfehlung in drei Sprachen |
 | `i18n.js` | `DP.i18n` | alle Texte der Oberfläche in de, fr, it; `t()` und `tn()` (Einzahl/Mehrzahl) |
+| `pdf-ergaenzung.js` | `DP.pdfErgaenzung` | ergänzt Browser-Funktionen, die pdf.js voraussetzt und ältere Browser nicht haben |
 | `parse.js` | `DP.parse` | Leser für Word (JSZip), PowerPoint (JSZip) und PDF (pdf.js) |
 | `rules.js` | `DP.rules` | Kriterienkatalog `CATALOG`, Parameter `PARAMS`, je Kriterium eine Prüfung in `CHECKS`, Lauf `runRules(doc, settings)` |
 | `align.js` | `DP.align` | Sprachvergleich: Absätze und Sätze zweier Fassungen zuordnen, lokale Vergleichsprüfungen (X01–X08, X11, X12) |
@@ -48,7 +49,7 @@ Es gibt keinen Speicher im Browser (kein localStorage, kein sessionStorage, kein
 | --- | --- | --- | --- |
 | Datei | `dist/index.html` | `dist-local/index.html` + `vendor/` | `dist-offline/Lectora-<Version>.html` |
 | Bibliotheken | von cdnjs, alle vier Dateien mit Integritätsprüfung (SRI) | als Dateien daneben | eingebettet |
-| pdf.js liest PDF | im Hauptthread (Worker-Datei als `<script>` mit SRI, `globalThis.pdfjsWorker`) | im Hauptthread | in einem Worker aus einer `blob:`-Adresse |
+| pdf.js liest PDF | im Hauptthread (Bibliothek und Worker-Datei als `<script type="module">` mit SRI; sie setzen `globalThis.pdfjsLib` und `globalThis.pdfjsWorker`) | im Hauptthread | in einem Worker aus einer `blob:`-Adresse (klassisches Skript, weil aus `file://` kein Modul-Worker startet; `classicWorker` in `build.mjs`) |
 | `DP.offline` | `false` | `false` | `true` |
 | KI-Funktionen | ja, wenn Claude die Schnittstelle bereitstellt | nur mit simuliertem `window.claude` (Tests) | nein, Schnittstelle wird nicht abgefragt |
 | Speichern | Downloads von Claude (`downloads.save`), sonst Kopierdialog | wie Artefakt | Download des Browsers (blob:-Link) |
@@ -137,7 +138,7 @@ Die Tests simulieren `window.claude` (siehe `MOCK` in `test/ui_test.py`).
 ## Bekannte Punkte
 
 - **Office-Prüfung:** `test/ooxml_check.py` prüft Paket, Beziehungen, Kennungen, Änderungen und Kommentare, aber nicht gegen das Schema (Reihenfolge der Elemente, Pflichtattribute, Werte, Feldfunktionen). Ein zusätzlicher Auftrag mit dem Validator des Open XML SDK (Microsoft, MIT-Lizenz, .NET) in GitHub Actions würde diese Lücke schliessen.
-- **pdf.js 3.11.174:** betroffen von CVE-2024-4367; Lectora setzt `isEvalSupported: false`, und die Offline-Ausgabe verbietet `eval` per CSP. Der Wechsel auf pdf.js 4 (nur noch ES-Module) verlangt Änderungen am Build. Dependabot schlägt Hauptversionen von `pdfjs-dist` deshalb nicht vor (`ignore` in `.github/dependabot.yml`); den Umbau beauftragt die Sektion bewusst.
+- **pdf.js 6** setzt Funktionen voraus, die es erst in sehr neuen Browsern gibt. `src/pdf-ergaenzung.js` ergänzt, was fehlt (auch im Worker); `test/parser_test.py` liest PDF-Dateien mit entfernten Funktionen. Bei einer neuen Hauptversion prüfst du, ob weitere dazukommen. pdf.js 6 enthält kein `eval` mehr; CVE-2024-4367 betrifft es nicht.
 - **pdf-lib 1.17.1** wird seit 2021 nicht mehr gepflegt. Ersatz prüfen, wenn Fehler auftreten.
 - **PowerPoint-Kommentare:** Lectora schreibt klassische Kommentare (`p:cmLst`); PowerPoint für Microsoft 365 zeigt sie als ältere Kommentare an und bietet die Umwandlung an. Mit modernen Kommentaren in derselben Datei ist das Zusammenspiel nicht getestet.
 - **Tabs im Ruhezustand:** Edge (Schlafende Tabs) und Chrome (Speichersparmodus) können einen Tab im Hintergrund verwerfen. Beim Zurückkehren lädt die Seite neu; die Sitzung ist dann leer, ohne Warnung (`beforeunload` greift dabei nicht). Die Anleitung rät, vor Pausen zu exportieren.

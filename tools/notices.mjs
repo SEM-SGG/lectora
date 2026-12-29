@@ -46,7 +46,7 @@ export function components() {
         { name: 'immediate', version: v('immediate') + ' (in JSZip gebündelt)', license: 'MIT', body: text('immediate/LICENSE.txt') },
         { name: 'setimmediate', version: v('setimmediate') + ' (in JSZip gebündelt)', license: 'MIT', body: text('setimmediate/LICENSE.txt') }] },
     { name: 'PDF.js (pdfjs-dist)', pkg: 'pdfjs-dist', version: v('pdfjs-dist'), license: 'Apache-2.0', where: 'Offline-Ausgabe: eingebettet (Bibliothek und Worker). Artefakt: von cdnjs geladen.',
-      file: 'pdfjs-dist/build/pdf.min.js, pdfjs-dist/build/pdf.worker.min.js', body: text('pdfjs-dist/LICENSE') },
+      file: 'pdfjs-dist/build/pdf.min.mjs, pdfjs-dist/build/pdf.worker.min.mjs', body: text('pdfjs-dist/LICENSE') },
     { name: 'pdf-lib', pkg: 'pdf-lib', version: v('pdf-lib'), license: 'MIT', where: 'Offline-Ausgabe: eingebettet. Artefakt: von cdnjs geladen, erst beim Export mit Kommentaren.',
       file: 'pdf-lib/dist/pdf-lib.min.js', body: text('pdf-lib/LICENSE.md'),
       bundled: [

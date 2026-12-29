@@ -2,8 +2,9 @@
   1. Klassifizierungsvermerke an jeder Stelle, die Lectora durchsucht, und Dokumente, die keinen Vermerk ergeben dürfen
   2. eine DTD macht die Datei unlesbar, auch hinter einem langen Kommentar
   3. Fuss- und Endnoten gehören zum geprüften Text; auf ungeprüfte Foliennotizen weist die Oberfläche hin
+  4. PDF auch in Browsern, denen die neusten Funktionen fehlen (src/pdf-ergaenzung.js): im Hauptthread und im Worker der Offline-Ausgabe
 Aufruf: python3 test/parser_test.py (nach dem Build). Schluss: «FEHLER: keine»."""
-import base64, io, sys, zipfile
+import base64, io, os, sys, time, zipfile
 from docx import Document
 from docx.oxml import parse_xml
 from lxml import etree
@@ -11,7 +12,7 @@ from pptx import Presentation
 from pptx.util import Inches
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject as N
-from engine_test import launch, serve, sync_playwright, url
+from engine_test import FX, OFFLINE_FILE, b64 as fixture, launch, mock_version, serve, sync_playwright, url
 
 errors = []
 def check(ok, msg):
@@ -22,6 +23,12 @@ NS_W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 NS_P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
 SATZ = 'Die Sektion prüft die Unterlagen im Schritt {} und legt sie danach ab.'
 
+def warte(pg, ausdruck, sekunden=30):
+    """Wie wait_for_function, aber über evaluate: Die CSP der Offline-Ausgabe verbietet eval, das wait_for_function braucht."""
+    ende = time.time() + sekunden
+    while not pg.evaluate(ausdruck):
+        if time.time() > ende: raise TimeoutError(ausdruck)
+        time.sleep(0.1)
 def to_bytes(d): b = io.BytesIO(); d.save(b); return b.getvalue()
 def word(change=None):
     d = Document(); d.add_heading('Weisung über die Archivierung', 1)
@@ -127,6 +134,24 @@ with sync_playwright() as pw:
     hint = pg.wait_for_selector('[data-fid="notes-hint"]').inner_text()
     check('Foliennotizen nicht' in hint and '1 Folie)' in hint, f'Hinweis auf ungeprüfte Notizen: «{hint}»')
     check('Einleitung' not in pg.evaluate('DP.state.docs[0].paras.map(p => p.text).join("|")'), 'Notizen gehören nicht zum geprüften Text')
+    print('== 4. PDF ohne die neusten Funktionen des Browsers')
+    ALT = '''(() => { for (const [o, ns] of [[Math, ['sumPrecise']], [Map.prototype, ['getOrInsert', 'getOrInsertComputed']], [WeakMap.prototype, ['getOrInsert', 'getOrInsertComputed']], [Promise, ['withResolvers', 'try']],
+      [URL, ['parse']], [Set.prototype, ['intersection']], [Uint8Array.prototype, ['toHex', 'toBase64']], [Uint8Array, ['fromBase64']], [globalThis.Response && Response.prototype, ['bytes']]]) if (o) for (const n of ns) delete o[n]; })();'''
+    names = ['weisung_de_flawed.pdf', 'weisung_de_verschluesselt.pdf', 'weisung_de_flawed_rot90.pdf']
+    TEXT = 'async ([n, b]) => { await loadDoc(n, b); return docs[n].paras.map(p => p.text).join("|"); }'
+    pg.goto(url('parser') + '/test/harness.html'); pg.wait_for_function('!!globalThis.pdfjsLib')
+    soll = {n: pg.evaluate(TEXT, [n, fixture(n)]) for n in names}
+    # Hauptthread (Artefakt- und Testausgabe)
+    pa = br.new_page(); pa.add_init_script(ALT); pa.goto(url('parser') + '/test/harness.html'); pa.wait_for_function('!!globalThis.pdfjsLib')
+    check(pa.evaluate('!/native code/.test(Math.sumPrecise) && !/native code/.test(Map.prototype.getOrInsertComputed)'), 'Ergänzungen aktiv, wo der Browser die Funktion nicht hat')
+    for n in names: check(pa.evaluate(TEXT, [n, fixture(n)]) == soll[n] and len(soll[n]) > 200, f'Hauptthread: {n} gleich gelesen ({len(soll[n])} Zeichen)')
+    pa.close()
+    # Worker der Offline-Ausgabe: Funktionen auch dort entfernen (vor dem Text, aus dem die Seite den Worker startet)
+    ctx = br.new_context(); mock_version(ctx); po = ctx.new_page(); fehler = []; po.on('pageerror', lambda e: fehler.append(str(e)))
+    po.add_init_script(ALT + f'''const B = Blob; window.__worker = 0; window.Blob = class extends B {{ constructor(p, o) {{ if (o && o.type === 'text/javascript') {{ window.__worker++; p = [{ALT!r}, ...p]; }} super(p, o); }} }};''')
+    po.goto('file://' + OFFLINE_FILE); warte(po, '!!globalThis.pdfjsLib')
+    po.set_input_files('#file', [os.path.join(FX, n) for n in names[:1]]); warte(po, 'DP.state.docs.length === 1 && !DP.state.busy')
+    check(po.evaluate('window.__worker') == 1 and po.evaluate('DP.state.docs[0].paras.map(p => p.text).join("|")') == soll[names[0]] and not fehler, f'Worker der Offline-Ausgabe: {names[0]} gleich gelesen {fehler[:1]}')
     br.close()
 print('FEHLER:', 'keine' if not errors else '\n  ' + '\n  '.join(errors))
 sys.exit(1 if errors else 0)

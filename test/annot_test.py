@@ -37,9 +37,9 @@ PDF_EXPORT = '''async ([n, author, ref]) => {
 # Unabhängig von pdf-lib: die Kopie mit pdf.js lesen (Anmerkungen) — dieselbe Bibliothek wie der Parser, aber nur lesend
 PDFJS_READ = '''async (b64) => {
   const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  const pdf = await pdfjsLib.getDocument({ data: u, isEvalSupported: false }).promise, out = [];
+  const task = pdfjsLib.getDocument({ data: u, verbosity: 0 }), pdf = await task.promise, out = [];
   for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n); for (const a of await pg.getAnnotations()) out.push({ page: n, subtype: a.subtype, contents: a.contentsObj && a.contentsObj.str, author: a.titleObj && a.titleObj.str, rect: a.rect, quads: a.quadPoints ? (a.quadPoints.length && a.quadPoints[0] && a.quadPoints[0].length === 4 && typeof a.quadPoints[0][0] === 'object' ? a.quadPoints.flat().map(q => [q.x, q.y]) : Array.from({ length: a.quadPoints.length / 2 }, (_, i) => [a.quadPoints[2 * i], a.quadPoints[2 * i + 1]])) : null }); }
-  const meta = await pdf.getMetadata(); await pdf.destroy();
+  const meta = await pdf.getMetadata(); await task.destroy();
   return { annots: out, producer: meta.info.Producer || '', creator: meta.info.Creator || '' };
 }'''
 
