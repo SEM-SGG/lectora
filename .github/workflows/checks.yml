@@ -1,14 +1,18 @@
-# Prüfungen bei jedem Push auf einen Zweig und jedem Pull Request: bauen (drei Ausgaben und die Ausgabe ohne Versionsabfrage), alle Tests,
-# Hygiene der Dateien und der Commits. Aktionen sind auf einen Commit festgelegt (Version im Kommentar; Dependabot hält sie aktuell).
-# Zwei Aufträge laufen parallel auf getrennten Maschinen; innerhalb eines Auftrags laufen die Browser-Tests nacheinander
-# (a11y_test.py misst Zeiten und scheitert, wenn andere Tests gleichzeitig laufen). Bei einem Fehler: Bildschirmfotos und
-# Protokolle als Artefakt «testausgabe-…» am Lauf.
+# Prüfungen bei jedem Pull Request und nach jedem Zusammenführen auf main.
+#   umfang          entscheidet, ob die Änderung die Browser-Tests braucht (tools/ci_umfang.py): nein bei reiner Dokumentation und auf main
+#   logik-und-export  immer: Versionen, Hygiene, Build, Tests ohne Browser, Regeln, Export, Artefakt über cdnjs
+#   oberflaeche     nur wenn nötig: Oberfläche, Barrierefreiheit, Kontrast, Offline-Ausgabe
+#   bestanden       fasst die drei zusammen. Nur diese Prüfung («Prüfungen bestanden») gehört ins Ruleset für main: Ihr Name bleibt,
+#                   auch wenn sich die Aufträge darüber ändern, und ein übersprungener Auftrag blockiert nichts.
+# Ein Zweig ohne Pull Request startet nichts (vorher lief alles doppelt: für den Push und für den Pull Request). Wer einen Zweig
+# trotzdem prüfen will: Actions → checks → Run workflow. Aktionen sind auf einen Commit festgelegt (Dependabot hält sie aktuell).
+# Bei einem Fehler: Bildschirmfotos und Protokolle als Artefakt «testausgabe-…» am Lauf.
 name: checks
 
 on:
-  # Nur Zweige: ein Versions-Tag startet den Workflow release (der dieselben Prüfungen enthält), nicht ein zweites Mal checks
+  # Nur main, keine Tags: ein Versions-Tag startet den Workflow release (der alle Prüfungen enthält)
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -20,6 +24,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  umfang:
+    name: Umfang der Prüfungen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      oberflaeche: ${{ steps.umfang.outputs.oberflaeche }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Zuerst und ohne Installation: Wer die Version vorbereitet, sieht in einer Minute, welche Datei noch nicht stimmt
+      - name: Versionsnummern stimmen überein (package.json, version.json, CHANGELOG.md)
+        run: python3 tools/release_check.py --aktuell
+      - name: Braucht die Änderung die Browser-Tests?
+        id: umfang
+        run: python3 tools/ci_umfang.py | tee -a "$GITHUB_OUTPUT"
+
   logik-und-export:
     name: Logik, Export, Hygiene
     runs-on: ubuntu-24.04
@@ -31,53 +53,15 @@ jobs:
           # Ganze Geschichte: die Hygiene prüft auch Autorinnen, Autoren und Nachrichten der Commits
           fetch-depth: 0
           persist-credentials: false
-      # Zuerst und ohne Installation: Wer die Version vorbereitet, sieht in einer Minute, welche Datei noch nicht stimmt
-      - name: Versionsnummern stimmen überein (package.json, version.json, CHANGELOG.md)
-        run: python3 tools/release_check.py --aktuell
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: pip
-      - name: Hygiene der Commits (Namen, Adressen, Pfade in Autor, Committer und Nachricht)
+      - name: Einrichten und bauen
+        uses: ./.github/actions/einrichten
+      - name: Tests ohne Browser, Hygiene, Regeln, Export, Artefakt über cdnjs
         env:
           # Optional: Sperrliste als Repository-Secret (docs/repo-einstellungen.md); ohne Secret bleibt die Variable leer
           SPERRLISTE: ${{ secrets.LECTORA_HYGIENE_SPERRLISTE }}
         run: |
           if [ -n "$SPERRLISTE" ]; then printf '%s\n' "$SPERRLISTE" > "$RUNNER_TEMP/sperrliste.txt"; export LECTORA_HYGIENE_SPERRLISTE="$RUNNER_TEMP/sperrliste.txt"; fi
-          python3 tools/hygiene.py --commits
-      - name: Systempakete (LibreOffice, poppler-utils, qpdf)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils qpdf
-      - name: Pakete installieren
-        run: |
-          npm ci
-          pip install -r requirements.txt
-      - name: Playwright-Browser aus dem Zwischenspeicher
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
-      - name: Chromium für Playwright
-        run: python -m playwright install --with-deps chromium
-      - name: Bauen
-        run: |
-          node build.mjs --local
-          node build.mjs
-          node build.mjs --offline
-          node build.mjs --offline --no-update-check
-      - name: Tests ohne Browser, Hygiene, Lizenzhinweise
-        env:
-          SPERRLISTE: ${{ secrets.LECTORA_HYGIENE_SPERRLISTE }}
-        run: |
-          if [ -n "$SPERRLISTE" ]; then printf '%s\n' "$SPERRLISTE" > "$RUNNER_TEMP/sperrliste.txt"; export LECTORA_HYGIENE_SPERRLISTE="$RUNNER_TEMP/sperrliste.txt"; fi
-          python3 test/run.py --ohne-build schnell
-      - name: Regeln, Vergleich, Korpus, Export, Artefakt über cdnjs
-        run: python3 test/run.py --ohne-build logik export netz
+          python3 test/run.py --ohne-build schnell logik export netz
       - name: Testausgabe sichern
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -91,41 +75,16 @@ jobs:
 
   oberflaeche:
     name: Oberfläche, Barrierefreiheit, Offline-Ausgabe
+    needs: umfang
+    if: needs.umfang.outputs.oberflaeche == 'ja'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: pip
-      - name: Systempakete (LibreOffice für das PDF/A-Testdokument und den Rundlauf der Exporte, poppler-utils, qpdf)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils qpdf
-      - name: Pakete installieren
-        run: |
-          npm ci
-          pip install -r requirements.txt
-      - name: Playwright-Browser aus dem Zwischenspeicher
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
-      - name: Chromium für Playwright
-        run: python -m playwright install --with-deps chromium
-      - name: Bauen
-        run: |
-          node build.mjs --local
-          node build.mjs
-          node build.mjs --offline
-          node build.mjs --offline --no-update-check
+      - name: Einrichten und bauen
+        uses: ./.github/actions/einrichten
       - name: Oberfläche, KI-Funktionen (simuliert), Barrierefreiheit, Kontrast, Offline-Ausgabe, GitHub Pages
         run: python3 test/run.py --ohne-build browser offline
       - name: Testausgabe sichern
@@ -138,3 +97,23 @@ jobs:
             test/shots/
           retention-days: 14
           if-no-files-found: ignore
+
+  bestanden:
+    name: Prüfungen bestanden
+    needs: [umfang, logik-und-export, oberflaeche]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Ergebnisse der Aufträge
+        env:
+          UMFANG: ${{ needs.umfang.result }}
+          BROWSER_NOETIG: ${{ needs.umfang.outputs.oberflaeche }}
+          LOGIK: ${{ needs.logik-und-export.result }}
+          OBERFLAECHE: ${{ needs.oberflaeche.result }}
+        run: |
+          echo "Umfang: $UMFANG, Logik: $LOGIK, Oberfläche: $OBERFLAECHE (nötig: $BROWSER_NOETIG)"
+          [ "$UMFANG" = success ] && [ "$LOGIK" = success ] || { echo "::error::Eine Prüfung ist gescheitert oder abgebrochen."; exit 1; }
+          # Übersprungen gilt nur, wenn der Auftrag «umfang» ausdrücklich «nein» gesagt hat
+          if [ "$OBERFLAECHE" = success ] || { [ "$OBERFLAECHE" = skipped ] && [ "$BROWSER_NOETIG" = nein ]; }; then exit 0; fi
+          echo "::error::Die Prüfung der Oberfläche ist gescheitert, abgebrochen oder fehlt."; exit 1

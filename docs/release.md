@@ -10,7 +10,7 @@ Eine Veröffentlichung (englisch «Release») macht eine neue Version von Lector
 - als Webseite unter `https://sem-sgg.github.io/lectora/`, zusammen mit der Produktdokumentation unter `https://sem-sgg.github.io/lectora/dokumentation.html`,
 - als Hinweis «Neue Version … verfügbar» in allen älteren Kopien, die jemand mit Internet öffnet.
 
-Das meiste erledigt GitHub selbst. Es prüft die Version, baut die Datei, testet alles noch einmal und veröffentlicht erst dann. Das dauert jedes Mal etwa eine halbe bis eine ganze Stunde.
+Das meiste erledigt GitHub selbst. Es prüft die Version, baut die Datei, testet alles noch einmal und veröffentlicht erst dann. Das dauert jedes Mal etwa eine Viertel- bis eine halbe Stunde.
 
 Du tust drei Dinge:
 
@@ -51,7 +51,7 @@ Eine Versionsnummer hat drei Zahlen: **X.Y.Z**, zum Beispiel 2.0.1. Erhöhe gena
 - **Y** (Nebenversion): neue Kriterien, neue Funktionen, andere Startwerte der Standardprofile. Aus 2.0.1 wird 2.1.0.
 - **X** (Hauptversion): Alte Prüfprofile oder Rückmeldedateien passen nicht mehr, oder Bedienung und Ergebnisse ändern sich grundlegend. Aus 2.1.0 wird 3.0.0.
 
-**Produktdokumentation:** Sie nennt die Version, die sie beschreibt. Bei einer Korrekturversion (Z) bleibt sie, wie sie ist. Erhöhst du X oder Y, muss sie vorher nachgeführt sein; sonst scheitern die Prüfungen mit der Meldung «docs/lectora-dokumentation.html beschreibt die Version …». Die Datei ist zu gross, um sie im Browser zu bearbeiten. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Meist hat der Agent, der die neuen Funktionen gebaut hat, die Dokumentation schon nachgeführt.
+**Produktdokumentation:** Sie nennt die Version, die sie beschreibt. Bei einer Korrekturversion (Z) bleibt sie, wie sie ist. Erhöhst du X oder Y, muss sie vorher nachgeführt sein; sonst scheitern die Prüfungen mit der Meldung «docs/dokumentation/index.html beschreibt die Version …». Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Meist hat der Agent, der die neuen Funktionen gebaut hat, die Dokumentation schon nachgeführt.
 
 Eine Nummer, für die schon ein Tag oder ein Release besteht, verwendest du nie noch einmal. Scheitert ein Lauf, bevor er den Tag gesetzt hat, ist die Nummer noch frei. Der Workflow sagt dir, wenn sie es nicht ist.
 
@@ -159,11 +159,11 @@ Im Beispiel wird aus Version 2.0.0 die Version 2.0.1, veröffentlicht am 1. Deze
 
 ## Schritt 2: Prüfungen abwarten und zusammenführen
 
-Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa eine halbe bis eine Stunde.
+Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa 10 bis 20 Minuten.
 
 1. Öffne den Pull Request.
-2. Sieh unten auf der Seite nach. Dort stehen die Prüfungen «Logik, Export, Hygiene» und «Oberfläche, Barrierefreiheit, Offline-Ausgabe».
-3. Warte, bis beide einen grünen Haken haben.
+2. Sieh unten auf der Seite nach. Dort steht die Prüfung «Prüfungen bestanden»; sie fasst alle anderen zusammen.
+3. Warte, bis sie einen grünen Haken hat.
 4. Bitte eine zweite Person mit Schreibrecht, den Pull Request freizugeben. Sie öffnet ihn, prüft die drei Dateien und gibt ihn frei.
 5. Klicke unten auf **Merge pull request** und dann auf **Confirm merge**.
 6. Klicke danach auf **Delete branch**¹. Der Zweig wird nicht mehr gebraucht.
@@ -182,7 +182,7 @@ Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa e
 | «version.json ist nach der Änderung kein gültiges JSON mehr (Zeile 4, Spalte 3). …» | JSON ist das Format dieser Datei; ein einziges falsches Zeichen macht sie unlesbar. Meist fehlt ein Komma am Zeilenende oder ein Anführungszeichen. Vergleiche Zeichen für Zeichen mit dem Beispiel in Schritt 1b. |
 | «version.json: Der Hinweis auf Französisch enthält etwas, das wie eine Adresse aussieht …» | Entferne die Adresse oder den Dateinamen aus dem Hinweis. |
 | «version.json: Der Hinweis auf Italienisch hat 230 Zeichen, erlaubt sind 200. …» | Kürze den Hinweis. |
-| «docs/lectora-dokumentation.html beschreibt die Version 2.0.1, die Version ist aber 2.1.0. …» | Eine Neben- oder Hauptversion braucht eine nachgeführte Produktdokumentation. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Er ändert die Datei im selben Zweig oder in einem eigenen Pull Request. |
+| «docs/dokumentation/index.html beschreibt die Version 2.0.1, die Version ist aber 2.1.0. …» | Eine Neben- oder Hauptversion braucht eine nachgeführte Produktdokumentation. Gib den Auftrag aus der Meldung an einen KI-Agenten ([pflege.md](pflege.md#produktdokumentation)). Er ändert die Datei im selben Zweig oder in einem eigenen Pull Request. |
 
 Jede Korrektur machst du wie in Schritt 1b: Zweig `version-2.0.1` wählen, Datei bearbeiten, **Commit directly to the `version-2.0.1` branch**¹. Die Prüfungen starten danach von selbst neu.
 
@@ -199,7 +199,7 @@ Jede Korrektur machst du wie in Schritt 1b: Zweig `version-2.0.1` wählen, Datei
 
 Nach einigen Sekunden erscheint oben in der Liste ein neuer Lauf. Lädt die Seite nicht von selbst neu, lade sie neu. Klicke auf den Lauf. Er hat drei Teile, die nacheinander laufen:
 
-1. **Prüfen und bauen** (der längste Teil, etwa eine halbe bis eine Stunde),
+1. **Prüfen und bauen** (der längste Teil, etwa 10 bis 20 Minuten),
 2. **GitHub Release** (eine Minute),
 3. **GitHub Pages** (wenige Minuten).
 
@@ -248,7 +248,7 @@ Für alle, die den Ablauf kennen:
 - [ ] 2. `package.json` bearbeiten, Nummer ändern, neuer Zweig `version-X.Y.Z`, **Create pull request**.
 - [ ] 3. Im Zweig `version-X.Y.Z`: `version.json` (Nummer, Datum, Hinweis de/fr/it, ohne Adressen).
 - [ ] 4. Im Zweig `version-X.Y.Z`: `CHANGELOG.md`, neuer Abschnitt zuoberst `## X.Y.Z – JJJJ-MM-TT`, gleiches Datum.
-- [ ] 5. Im Pull Request: genau drei Dateien geändert; beide Prüfungen grün.
+- [ ] 5. Im Pull Request: genau drei Dateien geändert; «Prüfungen bestanden» grün.
 - [ ] 6. Freigabe durch eine zweite Person; **Merge pull request** → **Confirm merge**.
 - [ ] 7. **Actions** → **release** → **Run workflow** → **Branch**: `main` → Version `X.Y.Z` → **Run workflow**.
 - [ ] 8. Lauf: drei grüne Haken (Prüfen und bauen, GitHub Release, GitHub Pages).
@@ -327,7 +327,7 @@ Für Interessierte und für die Fehlersuche. Die Datei ist `.github/workflows/re
    - `tools/release_stand.py` prüft beim Start von Hand: Es gibt noch keinen Tag und kein Release mit dieser Nummer.
    - Erst dann baut er alle Ausgaben und führt alle Tests aus.
 2. **GitHub Release:** Beim Start von Hand setzt er jetzt den Tag `vX.Y.Z` auf genau den geprüften Stand. Besteht der Tag inzwischen, bricht er ab, statt einen fremden Tag zu übernehmen. Dann legt er das Release an, mit `Lectora.html`, `Lectora-X.Y.Z.html`, `SHA256SUMS.txt` und dem Text aus `CHANGELOG.md`.
-3. **GitHub Pages:** Er legt dieselbe geprüfte Datei als Webseite ab, zusammen mit der `version.json` dieser Version und der Produktdokumentation (`docs/lectora-dokumentation.html` als `dokumentation.html`). **Erst jetzt** sehen die verteilten Kopien die neue Version.
+3. **GitHub Pages:** Er legt dieselbe geprüfte Datei als Webseite ab, zusammen mit der `version.json` dieser Version und der Produktdokumentation (gebaut aus `docs/dokumentation/`, als `dokumentation.html`). **Erst jetzt** sehen die verteilten Kopien die neue Version.
 
 Scheitert ein Test, entsteht weder Tag noch Release noch Webseite.
 
@@ -346,7 +346,7 @@ Für alle, die mit git arbeiten. Der Ablauf ist derselbe; statt des Knopfs start
    ```sh
    python3 tools/release_check.py --aktuell
    ```
-   Die ganzen Tests (`npm test`, rund 20 Minuten, braucht LibreOffice, poppler-utils und qpdf) laufen im Pull Request ohnehin.
+   Die ganzen Tests (`npm test`, rund 6 Minuten, braucht LibreOffice, poppler-utils und qpdf) laufen im Pull Request ohnehin.
 2. Öffne einen Pull Request und führe ihn zusammen, wenn `checks` grün ist.
 3. Setze den Tag auf den zusammengeführten Stand und schiebe ihn:
    ```sh

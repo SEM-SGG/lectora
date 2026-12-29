@@ -3,12 +3,12 @@
   'use strict';
   const L = DP.lang;
 
-  /** XML lesen. OOXML kennt keine DTD; eine DTD oder ein Lesefehler (parsererror) macht die Datei unlesbar (Error('xml')),
+  /** XML lesen. OOXML kennt keine DTD; eine DTD (an jeder Stelle: d.doctype; am Anfang schon vor dem Lesen) oder ein Lesefehler (parsererror) macht die Datei unlesbar (Error('xml')),
       nie zu einem leeren Dokument. */
   function xml(s) {
     if (typeof s !== 'string' || /<!DOCTYPE/i.test(s.slice(0, 4096))) throw new Error('xml');
     const d = new DOMParser().parseFromString(s, 'application/xml');
-    if (d.getElementsByTagName('parsererror').length || !d.documentElement || d.documentElement.nodeName === 'parsererror') throw new Error('xml');
+    if (d.getElementsByTagName('parsererror').length || !d.documentElement || d.documentElement.nodeName === 'parsererror' || d.doctype) throw new Error('xml');
     return d;
   }
   /* ---------- ZIP: Obergrenzen gegen Dateien, die sich beim Entpacken aufblähen ----------
@@ -47,6 +47,18 @@
 
   /** Ein Dateiname als Beschreibung ist kein Alternativtext. */
   const realAlt = (s) => { s = (s || '').trim(); return !!s && !/\.(?:png|jpe?g|gif|bmp|tiff?|emf|wmf|svg|webp)$/i.test(s); };
+
+  /** Orte ausserhalb des Textes, an denen ein Klassifizierungsvermerk stehen kann: Wasserzeichen (VML-Schriftzug in Word) … */
+  const watermarks = (d) => Array.from(d.getElementsByTagName('v:textpath')).map(e => (e.getAttribute('string') || '').trim()).filter(Boolean);
+  /** … und Dokumenteigenschaften: Stichwörter, Kategorie, Thema, Status, eigene Eigenschaften und Vertraulichkeitsbezeichnungen
+      von Microsoft (MSIP_Label_…_Name). Eine unlesbare Eigenschaftsdatei macht das Dokument unlesbar, wie jeder andere Teil. */
+  async function propMarks(f, core) {
+    const out = [];
+    if (core) for (const n of ['cp:keywords', 'cp:category', 'dc:subject', 'cp:contentStatus']) for (const e of Array.from(core.getElementsByTagName(n))) out.push(e.textContent.trim());
+    const cu = await f('docProps/custom.xml');
+    if (cu) for (const e of Array.from(xml(cu).getElementsByTagName('vt:lpwstr'))) out.push(e.textContent.trim());
+    return out.filter(Boolean);
+  }
 
   /* ---------- DOCX ---------- */
 
@@ -158,29 +170,32 @@
       if (!realAlt(d.getAttribute('descr'))) noAlt++;
     }
     meta.images = images; meta.imagesNoAlt = noAlt;
-    const core = await f('docProps/core.xml');
+    meta.markLines = watermarks(doc);
+    const coreStr = await f('docProps/core.xml'), core = coreStr ? xml(coreStr) : null;
     if (core) {
-      const c = xml(core);
+      const c = core;
       const g = (n) => { const e = c.getElementsByTagName(n)[0]; return e ? e.textContent.trim() : ''; };
       meta.title = g('dc:title'); meta.author = g('dc:creator');
     }
+    meta.markLines.push(...await propMarks(f, core));
     const app = await f('docProps/app.xml');
     if (app) { const m = /<Pages>(\d+)<\/Pages>/.exec(app); if (m) meta.pages = +m[1]; }
     let hf = '';
     for (const name of Object.keys(zip.files)) {
       if (/^word\/(header|footer)\d*\.xml$/.test(name)) {
         const d = xml(await f(name));
+        meta.markLines.push(...watermarks(d));
         for (const p of Array.from(d.getElementsByTagName('w:p'))) { const t = docxParaText(p).trim(); if (t) hf += t + '\n'; }
       }
     }
     meta.headerFooter = hf;
-    const fn = await f('word/footnotes.xml');
-    if (fn) {
-      const d = xml(fn);
-      for (const n of Array.from(d.getElementsByTagName('w:footnote'))) {
+    // Fussnoten, danach Endnoten (loc.end): beide als eigene Absätze am Schluss
+    for (const [part, tag, loc] of [['word/footnotes.xml', 'w:footnote', {}], ['word/endnotes.xml', 'w:endnote', { end: true }]]) {
+      const s = await f(part); if (!s) continue;
+      for (const n of Array.from(xml(s).getElementsByTagName(tag))) {
         if (+attr(n, 'id') <= 0) continue;
         const t = Array.from(n.getElementsByTagName('w:p')).map(docxParaText).join(' ').trim();
-        if (t) paras.push({ text: t, kind: 'fn', level: 0, loc: {} });
+        if (t) paras.push({ text: t, kind: 'fn', level: 0, loc: Object.assign({}, loc) });
       }
     }
     return { paras, meta };
@@ -200,6 +215,26 @@
     return s;
   }
 
+  /** Ziel der ersten Beziehung eines Typs (slideLayout, slideMaster, notesSlide) als Pfad im Paket; null, wenn sie fehlt. */
+  async function relTo(f, path, type) {
+    const s = await f(path.replace(/([^/]+)$/, '_rels/$1.rels')); if (!s) return null;
+    const r = Array.from(xml(s).getElementsByTagName('Relationship')).find(e => (e.getAttribute('Type') || '').endsWith('/' + type));
+    const t = r && r.getAttribute('Target'); if (!t) return null;
+    if (t.startsWith('/')) return t.slice(1);
+    const out = path.split('/').slice(0, -1);
+    for (const seg of t.split('/')) { if (seg === '..') out.pop(); else if (seg !== '.') out.push(seg); }
+    return out.join('/');
+  }
+  /** Zeilen aller Textfelder ohne Platzhalter: der feste Text, den Layout und Master auf jeder Folie zeigen. */
+  function fixedLines(d) {
+    const out = [];
+    for (const sp of Array.from(d.getElementsByTagName('p:sp'))) {
+      if (sp.getElementsByTagName('p:ph').length) continue;
+      const b = kid(sp, 'p:txBody'); if (b) for (const p of kids(b, 'a:p')) { const t = aText(p).trim(); if (t) out.push(...t.split('\n')); }
+    }
+    return out;
+  }
+
   async function parsePptx(buffer) {
     const zip = await loadZip(buffer);
     const f = (p) => readPart(zip, p);
@@ -212,12 +247,27 @@
     const slides = Array.from(pres.getElementsByTagName('p:sldId')).map(s => relMap[s.getAttribute('r:id')]).filter(Boolean)
       .map(t => t.startsWith('/') ? t.slice(1) : 'ppt/' + t.replace(/^\.\//, ''));
     const paras = [];
-    const meta = { slides: slides.length, slidesNoTitle: [], images: 0, imagesNoAlt: 0, comments: 0, smallFont: [], slideMinFont: [], slideWords: [], markLines: [] };
+    const meta = { slides: slides.length, slidesNoTitle: [], images: 0, imagesNoAlt: 0, comments: 0, smallFont: [], slideMinFont: [], slideWords: [], markLines: [], notes: 0 };
+    const seen = new Set(), noteParas = [];
     let n = 0;
     for (const path of slides) {
       n++;
       const str = await f(path); if (!str) continue;
       const d = xml(str);
+      // Layout und Master der verwendeten Folien: Ort von Klassifizierungsvermerken, nicht Teil des geprüften Textes
+      const layout = await relTo(f, path, 'slideLayout'), master = layout && await relTo(f, layout, 'slideMaster');
+      for (const x of [layout, master]) { if (!x || seen.has(x)) continue; seen.add(x); const s = await f(x); if (s) meta.markLines.push(...fixedLines(xml(s))); }
+      // Notizen: nicht geprüft (die Oberfläche sagt es), aber nach einem Vermerk durchsucht
+      const np = await relTo(f, path, 'notesSlide'), ns = np && await f(np);
+      if (ns) {
+        let has = false;
+        for (const sp of Array.from(xml(ns).getElementsByTagName('p:sp'))) {
+          const ph = sp.getElementsByTagName('p:ph')[0], type = ph ? ph.getAttribute('type') : null, b = kid(sp, 'p:txBody');
+          if (!b || type === 'sldNum' || type === 'dt') continue;
+          for (const p of kids(b, 'a:p')) { const t = aText(p).trim(); if (!t) continue; if (type === 'hdr' || type === 'ftr') meta.markLines.push(t); else { noteParas.push({ text: t, kind: 'p' }); has = true; } }
+        }
+        if (has) meta.notes++;
+      }
       let hasTitle = false, words = 0, minSz = Infinity;
       for (const sp of Array.from(d.getElementsByTagName('p:sp'))) {
         if (hasAncestor(sp, 'mc:Fallback')) continue;
@@ -254,16 +304,31 @@
       meta.slideWords.push(words);
     }
     meta.comments = Object.keys(zip.files).filter(k => /^ppt\/comments\/.*\.xml$/.test(k)).length;
-    const core = await f('docProps/core.xml');
+    const coreStr = await f('docProps/core.xml'), core = coreStr ? xml(coreStr) : null;
     if (core) {
-      const c = xml(core);
+      const c = core;
       const g = (nm) => { const e = c.getElementsByTagName(nm)[0]; return e ? e.textContent.trim() : ''; };
       meta.title = g('dc:title'); meta.author = g('dc:creator');
     }
-    return { paras, meta };
+    meta.markLines.push(...await propMarks(f, core));
+    return { paras, meta, more: noteParas };
   }
 
   /* ---------- PDF ---------- */
+
+  /** Schräge oder sehr grosse Schriftzüge einer Seite (Wasserzeichen): Stücke gleicher Richtung und Grösse zusammengesetzt. */
+  function stampLines(items) {
+    const ang = (it) => Math.round(Math.atan2(it.tr[1], it.tr[0]) * 180 / Math.PI), n = {};
+    for (const it of items) n[ang(it)] = (n[ang(it)] || 0) + it.s.trim().length;
+    const main = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    const out = []; let cur = null;
+    for (const it of items) {
+      const a = ang(it);
+      if (!it.s.trim() || (a === main && it.size < 30)) { if (it.s.trim()) cur = null; continue; }
+      if (cur && cur.a === a && cur.size === it.size) cur.s += it.s; else out.push(cur = { a, size: it.size, s: it.s });
+    }
+    return out.map(x => x.s.trim());
+  }
 
   /** Herkunft jedes Zeichens einer Zeile: Index des Textstücks × 65536 + Zeichen im Stück, −1 für eingefügte Leerzeichen.
       Baut den Zeilentext genau wie der Parser (Leerzeichen bei Lücken, Leerraum zusammengefasst, Ränder entfernt) und liefert
@@ -291,12 +356,13 @@
   }
 
   async function parsePdf(buffer) {
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
+    const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)), verbosity: 0, disableFontFace: true, useSystemFonts: false }), pdf = await task.promise;
     const meta = { pages: pdf.numPages };
     // Lage der Textstellen für den PDF-Export mit Anmerkungen: Textstücke, Seiten und je Absatz die Herkunft jedes Zeichens
     const geo = { items: [], pages: [], maps: null };
-    try { const md = await pdf.getMetadata(); meta.title = (md.info && md.info.Title || '').trim(); meta.author = (md.info && md.info.Author || '').trim(); meta.pdfLang = md.info && md.info.Language || ''; } catch (e) { /* ohne Metadaten weiter */ }
-    try { const mi = await pdf.getMarkInfo(); meta.tagged = !!(mi && mi.Marked); } catch (e) { meta.tagged = false; }
+    const props = [], stamps = [];
+    try { const md = await pdf.getMetadata(); meta.title = (md.info && md.info.Title || '').trim(); meta.author = (md.info && md.info.Author || '').trim(); meta.pdfLang = md.info && md.info.Language || ''; for (const k of ['Subject', 'Keywords']) if (md.info && md.info[k]) props.push(String(md.info[k]).trim()); } catch (e) { /* ohne Metadaten weiter */ }
+    try { const mi = await pdf.getMarkInfo(); meta.tagged = !!(mi && mi.get('Marked')); } catch (e) { meta.tagged = false; }
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
@@ -307,6 +373,7 @@
         s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, size: Math.round(Math.hypot(it.transform[2], it.transform[3]) * 10) / 10,
         tr: it.transform.slice(0, 6), pg: n
       })).filter(it => it.s !== '');
+      stamps.push(...stampLines(items)); // in der Reihenfolge der Datei, vor dem Sortieren nach Lage
       // Zeilen bilden
       items.sort((a, b) => b.y - a.y || a.x - b.x);
       const lines = [];
@@ -345,7 +412,7 @@
       pages.push({ n, lines: lines.filter(l => l.text), h: vp.height });
       page.cleanup();
     }
-    await pdf.destroy();
+    await task.destroy();
     // Kopf- und Fusszeilen entfernen
     const norm = (t) => t.replace(/\d+/g, '#').toLowerCase();
     const freq = {};
@@ -353,7 +420,7 @@
     const PAGENO = /^(?:(?:seite|page|pagina|p\.)\s*)?\d+(?:\s*(?:\/|von|de|sur|di|of)\s*\d+)?$/i;
     let hf = '';
     // Randzeilen jeder Seite (oben und unten): Ort von Klassifizierungsvermerken, auch wenn sie im Text bleiben
-    meta.markLines = [];
+    meta.markLines = props.concat(stamps);
     for (const pg of pages) for (const l of pg.lines) if (l.rel > 0.9 || l.rel < 0.09) meta.markLines.push(l.text);
     for (const pg of pages) {
       pg.lines = pg.lines.filter(l => {
@@ -456,11 +523,12 @@
     // Die Dateidaten bleiben im Arbeitsspeicher: für die Kopie mit Änderungen (Word) bzw. mit Kommentaren (PDF, PowerPoint)
     const doc = { id: 'd' + (++seq), name, format, size: buffer.byteLength, paras: res.paras, meta: res.meta, buffer };
     if (res.geo) doc.geo = res.geo;
-    finalize(doc);
+    finalize(doc, res.more);
     return doc;
   }
 
-  function finalize(doc) {
+  /** more: weitere Absätze, die nicht geprüft, aber nach einem Klassifizierungsvermerk durchsucht werden (Foliennotizen). */
+  function finalize(doc, more) {
     let sec = null;
     doc.paras.forEach((p, i) => { p.i = i; if (p.kind === 'h' || p.kind === 'title') sec = i; else p.loc.sec = sec; });
     const body = doc.paras.filter(p => p.kind !== 'fn');
@@ -471,9 +539,11 @@
     doc.lang = doc.langAuto;
     doc.typeAuto = guessType(doc);
     doc.type = doc.typeAuto;
-    // Klassifizierungsvermerk: Kopf- und Fusszeilen, Folienfüsse, Randzeilen jeder PDF-Seite, die ersten sechs Absätze; je ganze Zeile
+    // Klassifizierungsvermerk: Kopf- und Fusszeilen, Folienfüsse, Layout und Master, Randzeilen jeder PDF-Seite, Wasserzeichen,
+    // Dokumenteigenschaften, die ersten sechs Absätze (je ganze Zeile); im übrigen Text samt Notizen nur eindeutige Formen
     const lines = (doc.meta.headerFooter || '').split('\n').concat(doc.meta.markLines || [], body.slice(0, 6).flatMap(p => p.text.split('\n')));
-    doc.meta.classification = L.findClassification(lines);
+    const a = L.findClassification(lines), b = L.findClassificationIn(doc.paras.concat(more || []));
+    doc.meta.classification = a && b ? (b.level > a.level ? b : a) : a || b;
     return doc;
   }
 

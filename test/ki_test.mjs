@@ -321,12 +321,25 @@ const row = (o) => Object.assign({ p: 1, quote: 'Sie leitet das Gesuch innert 2 
   const yes = [['INTERN', 1], ['intern', 1], ['Interne', 1], ['AD USO INTERNO', 1], ['Uso interno', 1], ['INTERNAL', 1], ['SEM | intern | Weisung', 1],
     ['Klassifizierung: INTERN', 1], ['Klassifizierung INTERN', 1], ['Klassifizierungsvermerk: INTERN', 1], ['Classification : INTERNE', 1], ['Classificazione: AD USO INTERNO', 1],
     ['INTERN – nur für den Dienstgebrauch', 1], ['SEM-INTERN', 1], ['NUR INTERN', 1], ['DOKUMENT VERTRAULICH', 2], ['STRICTLY CONFIDENTIAL', 2], ['TOP SECRET', 3],
+    ['V E R T R A U L I C H', 2], ['Klassifizierung INTERN Version 1.0', 1], ['VERTRAULICH gemäss Vorgabe', 2], ['INTERN (Entwurf 2)', 1], ['Classification : SECRET 3', 3],
     ['SMF | Vertraulich | Weisung Auskunftsgesuche', 2], ['GEHEIM', 3], ['Segreto', 3]];
   for (const [l, lv] of yes) eq((F([l]) || [0])[0], lv, 'Vermerk erkannt: «' + l + '»');
   const no = ['Interne Weisung', 'Die interne Kommunikation läuft über die Kanzlei.', 'INTERNE WEISUNG', 'NOTE INTERNE', 'COMUNICAZIONE INTERNA', 'INTERN UND EXTERN',
-    'Internationale Zusammenarbeit', 'INTERNET', 'Classification interne des postes', 'Nur intern zu verwenden ist das Formular A.', 'DAS IST NICHT GEHEIM', 'Vertraulichkeit'];
+    'Internationale Zusammenarbeit', 'INTERNET', 'Classification interne des postes', 'Nur intern zu verwenden ist das Formular A.', 'DAS IST NICHT GEHEIM', 'Vertraulichkeit',
+    'Vertraulich behandelte Angaben', 'INTERNE KOMMUNIKATION DER SEKTION', 'Klassifizierung vertraulicher Dokumente', 'I V W', 'SECRET MANAGEMENT'];
   for (const l of no) eq(F([l]), null, 'kein Vermerk: «' + l + '»');
   eq(F(['Kopfzeile', 'INTERN', 'Fusszeile | VERTRAULICH']), [2, 'VERTRAULICH'], 'höchster Vermerk mehrerer Zeilen');
+  // Im übrigen Text (findClassificationIn) nur eindeutige Formen
+  const G = (...ps) => { const c = DP.lang.findClassificationIn(ps.map(p => typeof p === 'string' ? { text: p, kind: 'p' } : p)); return c && c.level; };
+  const cell = (text) => ({ text, kind: 'cell' });
+  eq(G('Text.', 'VERTRAULICH'), 2, 'Text: eigene Zeile in Grossbuchstaben');
+  eq(G('Text.\nINTERN'), 1, 'Text: eigene Zeile nach Umbruch');
+  eq(G('Klassifizierung: vertraulich'), 2, 'Text: «Klassifizierung: …»');
+  eq(G(cell('Klassifizierung'), cell('Intern')), 1, 'Tabelle: Beschriftung und Wert in zwei Zellen');
+  eq(G(cell('Klassifizierung'), cell('keine'), cell('Intern')), null, 'Tabelle: nur die Zelle direkt nach der Beschriftung zählt');
+  eq(G(cell('GEHEIM')), 3, 'Tabelle: Zelle GEHEIM');
+  eq(G(cell('INTERN'), cell('EXTERN')), null, 'Tabelle: «INTERN | EXTERN» ist kein Vermerk');
+  for (const l of ['Vertraulich', 'intern', 'Die Angaben sind VERTRAULICH.', 'INTERN UND EXTERN', 'Klassifizierung vertraulicher Dokumente']) eq(G(l), null, 'Text: kein Vermerk «' + l + '»');
 }
 
 console.log(n, 'Fälle;', bad, 'Fehler');

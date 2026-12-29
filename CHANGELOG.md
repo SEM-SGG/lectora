@@ -2,6 +2,31 @@
 
 Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ-MM-TT`; der Workflow `release` übernimmt den obersten Eintrag als Text der Veröffentlichung.
 
+## 2.3.0 – 2026-12-29
+
+Lectora erkennt Klassifizierungsvermerke an mehr Stellen. Webseite und Artefakt sperren dadurch Dokumente, die sie bisher geladen haben.
+
+### Neu
+
+- Klassifizierungsvermerke (INTERN, VERTRAULICH, GEHEIM und Entsprechungen) auch in Wasserzeichen aus Text (Word und PDF), auf Layout und Master der verwendeten Folien, in Dokumenteigenschaften samt Vertraulichkeitsbezeichnungen von Microsoft, in Foliennotizen und als eindeutige Form im übrigen Text. Gesperrt geschriebene Vermerke und Vermerke mit Zusatz («VERTRAULICH gemäss …») zählen ebenfalls. In Bildern erkennt Lectora weiterhin keine.
+- Word: Endnoten gehören zum geprüften Text, wie bisher Fussnoten.
+- PowerPoint: Die Prüfansicht weist darauf hin, dass Lectora Foliennotizen nicht prüft.
+
+### Geändert
+
+- PDF-Dateien liest neu pdf.js 6 (bisher 3). Es enthält kein `eval` mehr; die bekannte Lücke CVE-2024-4367 besteht darin nicht. Fehlende Funktionen älterer Browser ergänzt Lectora selbst. Die Offline-Ausgabe wird dadurch rund 0,3 MB grösser.
+- Die Produktdokumentation im Web ist 3,1 statt 8 MB gross; die Bilder sind unverändert.
+
+### Behoben
+
+- Eine Word- oder PowerPoint-Datei mit DTD ist auch dann unlesbar, wenn davor ein langer Kommentar steht.
+
+### Repository
+
+- `checks` läuft je Pull Request einmal statt doppelt, führt Tests gleichzeitig aus und lässt bei reiner Dokumentation die Browser-Tests weg. «Prüfungen bestanden» fasst alle Prüfungen zusammen.
+- `src/ui.js` ist in 25 Dateien unter `src/ui/` aufgeteilt, `src/rules.js` in eine Funktion je Kriterium; ESLint prüft den Code.
+- Die Produktdokumentation liegt als Text, Bilder und Schriften in `docs/dokumentation/`; `tools/doku_bauen.py` baut daraus eine Datei.
+
 ## 2.2.0 – 2026-11-25
 
 Lectora geht in die Erprobung (Dezember 2026 bis Januar 2027). Fehler und Änderungswünsche lassen sich direkt aus der Kopfzeile melden.

@@ -1,4 +1,4 @@
-"""Prüft, ob die festen Kennzahlen der Produktdokumentation (docs/lectora-dokumentation.html) zum Stand des Repositorys passen.
+"""Prüft, ob die festen Kennzahlen der Produktdokumentation (docs/dokumentation/index.html) zum Stand des Repositorys passen.
 
   python3 tools/doku_check.py                 prüfen (braucht die gebauten Ausgaben: npm run build)
   python3 tools/doku_check.py --datei PFAD    eine andere Datei prüfen (Tests)
@@ -15,10 +15,10 @@ Exit-Code 0 = alles stimmt, 1 = Abweichung (mit Datei, Fundstelle und Behebung).
 import html as htmlmod, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOC = 'docs/lectora-dokumentation.html'
+DOC = 'docs/dokumentation/index.html'
 TOLERANZ = 0.05
 BEHEBUNG = ('Behebung: Ziehe die Produktdokumentation nach (alle drei Sprachen, siehe AGENTS.md, Abschnitt «Produktdokumentation»). '
-            'Ohne Agenten: Gib einem Agenten den Auftrag «Ziehe docs/lectora-dokumentation.html auf den Stand des Repositorys nach: '
+            'Ohne Agenten: Gib einem Agenten den Auftrag «Ziehe docs/dokumentation/index.html auf den Stand des Repositorys nach: '
             'Kennzahlen, Texte und Bilder in Deutsch, Französisch und Italienisch, nach AGENTS.md».')
 
 
@@ -38,9 +38,7 @@ def zeile(text, pos):
 
 def main(argv):
     path = argv[argv.index('--datei') + 1] if '--datei' in argv[:-1] else os.path.join(ROOT, DOC)
-    raw = open(path, encoding='utf-8').read()
-    # Eingebettete Bilder und Schriften (Base64) weglassen; Zeilennummern bleiben, weil sie keine Zeilenumbrüche enthalten
-    src = re.sub(r'[A-Za-z0-9+/=]{300,}', '…', raw)
+    src = open(path, encoding='utf-8').read()
     st, errs = stand(), []
 
     def soll(rx, want, was):

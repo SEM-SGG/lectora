@@ -3,7 +3,6 @@
    DP.modal gegenlesen, Lücken (Q08–Q10) und der Abgleich zweier Fassungen (X13–X16). Kein DOM, keine Netzwerkaufrufe. */
 (function (DP) {
   'use strict';
-  const L = DP.lang;
   const MODS = ['obligation', 'prohibition', 'permission', 'recommendation'];
   const UNITS = ['hours', 'days', 'working_days', 'weeks', 'months', 'years'];
   const EVERY = ['day', 'week', 'month', 'quarter', 'year'];

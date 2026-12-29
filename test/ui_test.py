@@ -453,7 +453,7 @@ def carbon_shots(br, errors):
             pg.set_viewport_size({'width': vw, 'height': 900}); pg.wait_for_timeout(80); assert pg.evaluate('getComputedStyle(document.getElementById("menuBtn")).display') != 'none', (l, vw)
     print('Top-Navigation DE/FR/IT: ohne Überlauf von 1440 bis 1056 px, darunter Menü')
     ctx.close()
-# ---------- Kopfzeile: Etikett BETA (Schalter BETA in src/ui.js) und Rückmeldesymbol (ISSUE_URL), alle Sprachen, 1440 und 375 px ----------
+# ---------- Kopfzeile: Etikett BETA (Schalter BETA in src/ui/kern.js) und Rückmeldesymbol (ISSUE_URL), alle Sprachen, 1440 und 375 px ----------
 ISSUE_URL = 'https://github.com/SEM-SGG/lectora/issues/new/choose'
 HEAD = """(() => { const t = document.getElementById("betaTag"), f = document.getElementById("fbLink"), b = document.getElementById("brandBtn"), tn = document.querySelector(".topnav");
   const vis = (e) => !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0;
@@ -847,11 +847,20 @@ def ausbau_ui(br, errors):
     assert rows == 300 and pg.query_selector('[data-fid="more-r"]') and ms < 1500
     pg.click('[data-fid="more-r"]'); pg.wait_for_timeout(300); assert pg.evaluate('document.querySelectorAll(".segs.tri .seg-row").length') > 300
     ctx.close()
-def run():
+def weitere(br, errors):
+    """Abläufe mit eigenen Seiten, unabhängig vom Hauptablauf."""
+    for f in (werkzeug_ui, ausbau_ui, review_regressions, carbon_shots, carbon_checks, beta_header): f(br, errors)
+
+def run(teil=None):
+    """teil: 'haupt' (Hauptablauf in einer Sitzung), 'weitere' (übrige Abläufe) oder nichts (beides)."""
     serve(8770)
     errors = []
     with sync_playwright() as pw:
         br = launch(pw)
+        if teil == 'weitere':
+            weitere(br, errors); br.close()
+            print('FEHLER:', errors if errors else 'keine')
+            return 1 if errors else 0
         ctx = br.new_context(viewport={'width': 1360, 'height': 900}, locale='de-CH', device_scale_factor=1)
         ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
         pg = ctx.new_page(); pg.add_init_script(MOCK)
@@ -1072,13 +1081,8 @@ def run():
         pg.set_viewport_size({'width': 1360, 'height': 900}); pg.click('#clearBtn'); pg.wait_for_timeout(300); pg.click('#dlg .btn.danger'); pg.wait_for_timeout(500)
         print('nach Leeren:', pg.evaluate('[DP.state.docs.length, Object.keys(DP.state.res).length, Object.keys(DP.state.cmp).length]'), '| Fokus:', pg.evaluate('document.activeElement.id'))
         assert pg.evaluate('document.activeElement.id') == 'view', 'Fokus nach dem Leeren'
-        werkzeug_ui(br, errors)
-        ausbau_ui(br, errors)
-        review_regressions(br, errors)
-        carbon_shots(br, errors)
-        carbon_checks(br, errors)
-        beta_header(br, errors)
+        if teil != 'haupt': weitere(br, errors)
         br.close()
     print('FEHLER:', errors if errors else 'keine')
     return 1 if errors else 0
-if __name__ == '__main__': sys.exit(run())
+if __name__ == '__main__': sys.exit(run(*sys.argv[1:2]))

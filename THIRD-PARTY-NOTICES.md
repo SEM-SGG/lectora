@@ -11,7 +11,7 @@ Lectora selbst steht noch unter keiner Lizenz (siehe README). Die folgenden Komp
 | ↳ lie | 3.3.0 (in JSZip gebündelt) | MIT | in JSZip |
 | ↳ immediate | 3.0.6 (in JSZip gebündelt) | MIT | in JSZip |
 | ↳ setimmediate | 1.0.5 (in JSZip gebündelt) | MIT | in JSZip |
-| PDF.js (pdfjs-dist) | 3.11.174 | Apache-2.0 | Offline-Ausgabe: eingebettet (Bibliothek und Worker). Artefakt: von cdnjs geladen. |
+| PDF.js (pdfjs-dist) | 6.5.438 | Apache-2.0 | Offline-Ausgabe: eingebettet (Bibliothek und Worker). Artefakt: von cdnjs geladen. |
 | pdf-lib | 1.17.1 | MIT | Offline-Ausgabe: eingebettet. Artefakt: von cdnjs geladen, erst beim Export mit Kommentaren. |
 | ↳ @pdf-lib/standard-fonts | 1.0.0 (in pdf-lib gebündelt) | MIT | in pdf-lib |
 | ↳ @pdf-lib/upng | 1.0.1 (in pdf-lib gebündelt) | MIT | in pdf-lib |
@@ -238,7 +238,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### PDF.js (pdfjs-dist) 3.11.174
+### PDF.js (pdfjs-dist) 6.5.438
 
 ```text
 Apache License

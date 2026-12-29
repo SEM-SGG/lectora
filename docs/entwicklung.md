@@ -34,7 +34,7 @@ python -m playwright install chromium
 ## Bauen
 
 ```sh
-npm run build              # alle drei Ausgaben
+npm run build              # alle Ausgaben, auch die ohne Versionsabfrage (die Tests brauchen alle vier Dateien)
 node build.mjs             # Artefakt-Ausgabe: dist/index.html (Bibliotheken von cdnjs mit Integritätsprüfung)
 node build.mjs --local     # Testausgabe: dist-local/index.html und dist-local/vendor/ (Bibliotheken als Dateien)
 node build.mjs --offline   # Offline-Ausgabe: dist-offline/Lectora-<Version>.html (eine Datei, alles eingebettet)
@@ -48,7 +48,7 @@ Die Version kommt aus `package.json`. Der Stand ist das Datum des Builds; `SOURC
 ## Testen
 
 ```sh
-npm test                       # alles nacheinander (rund 20 Minuten), baut vorher
+npm test                       # alles (rund 6 Minuten mit vier Prozessorkernen), baut vorher
 python3 test/run.py schnell    # ohne Browser, wenige Sekunden
 python3 test/run.py --liste    # Gruppen und Dateien
 python3 test/run.py ui_test.py # eine Datei
@@ -56,14 +56,29 @@ python3 test/run.py ui_test.py # eine Datei
 
 | Gruppe | Tests | braucht |
 | --- | --- | --- |
-| schnell | `i18n_test.mjs`, `ausbau_test.mjs`, `sprachkorpus_test.mjs` (Sprachkorpus X11, X12, R04: Präzision und Trefferquote gegen eine Basis, siehe `test/sprachkorpus/README.md`), `werkzeug_test.mjs`, `ki_test.mjs`, `profile_test.mjs`, `erlasse_test.py`, `statik_test.mjs` (Schnittstellen im gebauten Code), `release_test.py` (Workflows, Start von Hand und Tag-Push mit nachgebildetem `gh`, Versionsprüfung, Hinweistext), Hygiene der Dateien und Commits, `hygiene_test.py`, Lizenzhinweise, Versionen (`tools/release_check.py --aktuell`, auch die Version der Produktdokumentation), Kennzahlen der Produktdokumentation (`tools/doku_check.py`), `doku_test.py` | Node, Python, gebaute Ausgaben |
-| logik | `engine_test.py`, `compare_test.py`, `corpus_test.py` | Browser |
+| schnell | `lint` (ESLint, `npm run lint`, Regeln in `eslint.config.mjs`), `i18n_test.mjs`, `ausbau_test.mjs`, `sprachkorpus_test.mjs` (Sprachkorpus X11, X12, R04: Präzision und Trefferquote gegen eine Basis, siehe `test/sprachkorpus/README.md`), `werkzeug_test.mjs`, `ki_test.mjs`, `profile_test.mjs`, `erlasse_test.py`, `statik_test.mjs` (Schnittstellen im gebauten Code), `release_test.py` (Workflows, Start von Hand und Tag-Push mit nachgebildetem `gh`, Versionsprüfung, Hinweistext), Hygiene der Dateien und Commits, `hygiene_test.py`, Lizenzhinweise, Versionen (`tools/release_check.py --aktuell`, auch die Version der Produktdokumentation), Kennzahlen der Produktdokumentation (`tools/doku_check.py`), `doku_test.py` | Node, Python, gebaute Ausgaben |
+| logik | `engine_test.py`, `parser_test.py` (Leser: Klassifizierungsvermerke an jeder Stelle, DTD, Fuss- und Endnoten, Hinweis auf Notizen), `compare_test.py`, `corpus_test.py` | Browser |
 | export | `export_test.py`, `annot_test.py` | Browser, LibreOffice, poppler-utils, qpdf |
-| browser | `ui_test.py`, `feinschliff_test.py`, `ki_ui_test.py`, `sprachfassungen_ui_test.py`, `review_test.py` (unlesbare Dateien, Klassifizierung, Zustimmung, KI-Kennzeichnung in Exporten, Speicher und Zurück-Cache, PDF/A), `a11y_test.py`, `contrast_test.py` | Browser, LibreOffice (PDF/A) |
+| browser | `ui_test.py`, `feinschliff_test.py`, `ki_ui_test.py`, `sprachfassungen_ui_test.py`, `review_test.py` (unlesbare Dateien, Klassifizierung, Zustimmung, KI-Kennzeichnung in Exporten, Speicher und Zurück-Cache, PDF/A), `a11y_test.py`, `contrast_test.py`, `tempo_test.py` (Leistung bei einem grossen Dokument) | Browser, LibreOffice (PDF/A) |
 | offline | `offline_test.py` | Browser, qpdf |
 | netz | `cdn_test.py` | Browser, Internet (cdnjs) |
 
-Die Browser-Tests laufen nacheinander. `a11y_test.py` misst die Zeit eines Entscheids im grossen Dokument und scheitert, wenn andere Tests den Rechner gleichzeitig auslasten.
+`test/run.py` führt höchstens vier Tests gleichzeitig aus, je Prozessorkern einen; `--parallel 1` führt sie nacheinander aus. `tempo_test.py` misst die Zeit eines Entscheids im grossen Dokument und läuft deshalb allein am Schluss (`ALLEIN` in `test/run.py`). Lange Tests haben Teile (`ui_test.py haupt` und `weitere`, `contrast_test.py breit` und `schmal`); ohne Angabe läuft eine Testdatei ganz.
+
+Ein neuer Test braucht eigene Dateinamen in `test/out/` und `test/shots/` und ruft LibreOffice über `soffice(ordner)` aus `test/engine_test.py` auf (eigenes Benutzerprofil), damit sich gleichzeitige Tests nicht stören.
+
+### Prüfungen in GitHub Actions
+
+Der Workflow `checks` läuft bei jedem Pull Request und nach dem Zusammenführen auf `main`, nicht beim Schieben eines Zweigs ohne Pull Request (dafür: Actions → checks → Run workflow).
+
+| Auftrag | Läuft | Inhalt |
+| --- | --- | --- |
+| Umfang der Prüfungen | immer | Versionsnummern; `tools/ci_umfang.py` entscheidet, ob es die Browser-Tests braucht |
+| Logik, Export, Hygiene | immer | Gruppen schnell, logik, export, netz |
+| Oberfläche, Barrierefreiheit, Offline-Ausgabe | im Pull Request, ausser wenn er nur Dokumentation oder Verwaltungsdateien ändert | Gruppen browser, offline |
+| **Prüfungen bestanden** | immer | fasst die drei zusammen; nur diese Prüfung gehört ins Ruleset für `main` |
+
+Auf `main` entfallen die Browser-Tests: Den Stand hat der Pull Request geprüft, und der Workflow `release` führt vor jeder Veröffentlichung alle Tests aus. Die Vorbereitung (Node, Python, Systempakete, Build) steht einmal in `.github/actions/einrichten/action.yml`.
 
 Jeder Test endet mit «FEHLER: keine», «0 Fehler» oder einer Zusammenfassung und gibt bei einem Fehler den Exit-Code 1 zurück. Protokolle stehen in `test/out/logs/`, Bildschirmfotos in `test/shots/`.
 
@@ -116,7 +131,7 @@ profile/        Standardprofile der Sektion (JSON), beim Build eingebettet
 test/           Tests, Testläufer run.py, Office-Prüfung, Testdokumente (fixtures/), Referenzkorpus (corpus/)
 tools/          Werkzeuge: Hygiene, Lizenzhinweise, Abgleich der Erlasstabelle, Release-Prüfung, Normalisierung
 design/         Design-Tokens (Carbon), Akzentfarben, Quellen der Erlasstabelle
-docs/           diese Dokumentation, Bilder
+docs/           diese Dokumentation, Bilder; docs/dokumentation/ ist die Quelle der Produktdokumentation (tools/doku_bauen.py)
 .github/        Workflows, Vorlagen für Issues und Pull Requests
 build.mjs       Build der drei Ausgaben
 version.json    Version und Hinweis für die Versionsabfrage der Offline-Ausgabe

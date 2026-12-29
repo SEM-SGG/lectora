@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { noticesComment } from './tools/notices.mjs';
+import { MODULES, uiSource } from './tools/quellen.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -29,8 +30,8 @@ if (LOCAL && OFFLINE) { console.error('--local und --offline schliessen sich aus
    Hashwert hier steht (und die Adresse auf cdnjs in CDN_PATH). */
 const LIBFILES = {
   'jszip.min.js': { npm: 'jszip/dist/jszip.min.js', cdn: 'jszip/3.10.2/jszip.min.js', sha512: '/ICos1xr6gGjsbC2d7Z6D0hmKAnNbkCv5Pp803Q75xgHowbEcgI4CVOHMHUux/ZorCuod6dzuJOjfNoCKV0tRw==' },
-  'pdf.min.js': { npm: 'pdfjs-dist/build/pdf.min.js', cdn: 'pdf.js/3.11.174/pdf.min.js', sha512: 'q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==' },
-  'pdf.worker.min.js': { npm: 'pdfjs-dist/build/pdf.worker.min.js', cdn: 'pdf.js/3.11.174/pdf.worker.min.js', sha512: 'BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==' },
+  'pdf.min.mjs': { npm: 'pdfjs-dist/build/pdf.min.mjs', cdn: 'pdf.js/6.5.438/pdf.min.mjs', sha512: '/WiBJssf6ldE//ANZJUX+4cUV5Hnr9jL7pddDrXDPkdG6nfKnGTo36mCTTIkqeTjSFaU8Pf66awaI2qyd9s7OQ==' },
+  'pdf.worker.min.mjs': { npm: 'pdfjs-dist/build/pdf.worker.min.mjs', cdn: 'pdf.js/6.5.438/pdf.worker.min.mjs', sha512: '8IC+z+jK6Isy+pdJkwooWZKNJEZixiwEsKbaoPRQzf57v2zQWWPeKqBNWCpDolbjr93LIS4UKmhQBSMxOHg7lg==' },
   'pdf-lib.min.js': { npm: 'pdf-lib/dist/pdf-lib.min.js', cdn: 'pdf-lib/1.17.1/pdf-lib.min.js', sha512: 'z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==' }
 };
 const libBuf = {};
@@ -104,25 +105,33 @@ const UPDATE_CHECK = OFFLINE && !NO_UPDATE;
 const VERSION_URL = 'https://sem-sgg.github.io/lectora/version.json';
 
 /* ---------- Zusammensetzen ---------- */
-const esc = (s) => s.replace(/ /g, '\\u00a0').replace(/ /g, '\\u202f').replace(/‑/g, '\\u2011').replace(/­/g, '\\u00ad');
-const MODULES = ['lang', 'erlasse', 'modal', 'i18n', 'parse', 'rules', 'align', 'recheck', 'profile', 'docx-export', 'annot-export', 'ai', 'duties'].concat(UPDATE_CHECK ? ['update'] : [], ['ui']);
+const esc = (s) => s.replace(/[\u00a0\u202f\u2011\u00ad]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 if (UPDATE_CHECK && !rd('src/update.js').includes("'" + VERSION_URL + "'")) throw new Error('src/update.js: Adresse der Versionsabfrage weicht von build.mjs ab');
-const js = MODULES.map(n => `/* === ${n}.js === */\n` + esc(rd(`src/${n}.js`))).join('\n').replace(/<\/script/gi, '<\\/script');
+const part = (n, code) => `/* === ${n}.js === */\n` + esc(code);
+const js = MODULES.concat(UPDATE_CHECK ? ['update'] : []).map(n => part(n, rd(`src/${n}.js`))).concat(part('ui', uiSource().code)).join('\n').replace(/<\/script/gi, '<\\/script');
 const css = fontFace + '\n' + rd('src/styles.css');
 let html = rd('src/index.template.html');
 const put = (mark, val) => { if (!html.includes(mark)) throw new Error('Platzhalter fehlt: ' + mark); html = html.split(mark).join(val); };
 const sri = (f) => 'sha512-' + LIBFILES[f].sha512;
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
 const LIBS = LOCAL
-  ? { jszip: 'vendor/jszip.min.js', pdf: 'vendor/pdf.min.js', worker: 'vendor/pdf.worker.min.js', pdflib: 'vendor/pdf-lib.min.js' }
+  ? { jszip: 'vendor/jszip.min.js', pdf: 'vendor/pdf.min.mjs', worker: 'vendor/pdf.worker.min.mjs', pdflib: 'vendor/pdf-lib.min.js' }
   : OFFLINE ? {}
-  : { jszip: CDN + LIBFILES['jszip.min.js'].cdn, pdf: CDN + LIBFILES['pdf.min.js'].cdn, worker: CDN + LIBFILES['pdf.worker.min.js'].cdn, pdflib: CDN + LIBFILES['pdf-lib.min.js'].cdn };
+  : { jszip: CDN + LIBFILES['jszip.min.js'].cdn, pdf: CDN + LIBFILES['pdf.min.mjs'].cdn, worker: CDN + LIBFILES['pdf.worker.min.mjs'].cdn, pdflib: CDN + LIBFILES['pdf-lib.min.js'].cdn };
 const vendor = (f) => libBuf[f].toString('utf8').replace(/<\/script/gi, '<\\/script');
-const DATA = `window.DP=window.DP||{};DP.version=${JSON.stringify(VERSION)};DP.buildDate=${JSON.stringify(BUILD_DATE)};DP.offline=${OFFLINE};DP.updateCheck=${UPDATE_CHECK};window.DP_ICONS=${JSON.stringify(icons)};window.DP_DEMO=${JSON.stringify(demo)};window.DP_PROFILES=${JSON.stringify(profiles)};window.DP_LIBS=${JSON.stringify(Object.assign({}, LIBS, LOCAL || OFFLINE ? {} : { pdfSri: sri('pdf.min.js'), workerSri: sri('pdf.worker.min.js'), pdflibSri: sri('pdf-lib.min.js') }))};`;
+const DATA = `window.DP=window.DP||{};DP.version=${JSON.stringify(VERSION)};DP.buildDate=${JSON.stringify(BUILD_DATE)};DP.offline=${OFFLINE};DP.updateCheck=${UPDATE_CHECK};window.DP_ICONS=${JSON.stringify(icons)};window.DP_DEMO=${JSON.stringify(demo)};window.DP_PROFILES=${JSON.stringify(profiles)};window.DP_LIBS=${JSON.stringify(Object.assign({}, LIBS, LOCAL || OFFLINE ? {} : { pdfSri: sri('pdf.min.mjs'), workerSri: sri('pdf.worker.min.mjs'), pdflibSri: sri('pdf-lib.min.js') }))};`;
+/** Worker von pdf.js als klassisches Skript: Aus einer geöffneten Datei (file://) startet der Browser keinen Modul-Worker. Die Datei ist oben
+    gegen ihren Hashwert geprüft; hier fallen nur der Export am Schluss und import.meta.url weg (beides gibt es nur in Modulen). */
+function classicWorker() {
+  const s = vendor('pdf.worker.min.mjs'), end = 'export{WorkerMessageHandler};', meta = s.split('import.meta.url').length - 1;
+  if (!s.trimEnd().endsWith(end) || meta !== 2 || s.replaceAll('import.meta.url', '').includes('import.meta') || /(?:^|[;}])(?:import|export)[\s{*"']/.test(s.trimEnd().slice(0, -end.length)))
+    throw new Error('pdf.worker.min.mjs: Aufbau geändert, classicWorker() in build.mjs prüfen');
+  return s.trimEnd().slice(0, -end.length).replaceAll('import.meta.url', 'self.location.href');
+}
 if (OFFLINE) {
-  // Alle Bibliotheken als eingebettete Skripte; die Hilfsdatei von pdf.js (Worker) als Text, aus dem die Seite einen blob:-Worker startet
-  for (const f of ['jszip.min.js', 'pdf.min.js', 'pdf-lib.min.js', 'pdf.worker.min.js']) if (/<!--/.test(libBuf[f].toString('utf8'))) throw new Error('<!-- in ' + f);
-  put('<script src="vendor/jszip.min.js"></script>', '<script>' + vendor('jszip.min.js') + '</script>\n<script>' + vendor('pdf.min.js') + '</script>\n<script>' + vendor('pdf-lib.min.js') + '</script>\n<script type="text/plain" id="pdfWorkerSrc">' + vendor('pdf.worker.min.js') + '</script>');
+  // Alle Bibliotheken als eingebettete Skripte, pdf.js als Modul (setzt globalThis.pdfjsLib, sobald die Seite gelesen ist); die Hilfsdatei von pdf.js (Worker) als Text, aus dem die Seite einen blob:-Worker startet
+  for (const f of ['jszip.min.js', 'pdf.min.mjs', 'pdf-lib.min.js', 'pdf.worker.min.mjs']) if (/<!--/.test(libBuf[f].toString('utf8'))) throw new Error('<!-- in ' + f);
+  put('<script src="vendor/jszip.min.js"></script>', '<script>' + vendor('jszip.min.js') + '</script>\n<script type="module">' + vendor('pdf.min.mjs') + '</script>\n<script>' + vendor('pdf-lib.min.js') + '</script>\n<script type="text/plain" id="pdfWorkerSrc">' + classicWorker() + '</script>');
 } else put('<script src="vendor/jszip.min.js"></script>', LOCAL ? '<script src="vendor/jszip.min.js"></script>' : `<script src="${LIBS.jszip}" integrity="${sri('jszip.min.js')}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`);
 put('/*__CSS__*/', css);
 put('/*__DATA__*/', DATA);
@@ -142,7 +151,7 @@ if (OFFLINE) {
   // Gespeicherte Dateien gehen über einen blob:-Link mit download-Attribut an den Browser: das ist ein Download, keine Verbindung.
   const hash = (body) => "'sha256-" + crypto.createHash('sha256').update(body, 'utf8').digest('base64') + "'";
   const scripts = [], styles = [];
-  html.replace(/<script>([\s\S]*?)<\/script>/g, (_, b) => { scripts.push(hash(b)); return _; });
+  html.replace(/<script(?: type="module")?>([\s\S]*?)<\/script>/g, (_, b) => { scripts.push(hash(b)); return _; });
   html.replace(/<style>([\s\S]*?)<\/style>/g, (_, b) => { styles.push(hash(b)); return _; });
   // Ausserhalb der Skripte: keine Quelle ausser data: (Favicon, Schriften); kein src=, kein href= auf eine Adresse, kein url() ausser data:
   const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '<script></script>');

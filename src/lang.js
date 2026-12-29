@@ -183,7 +183,9 @@
      Trennzeichen («VERTRAULICH – nur für …»). Dazu ein kurzer Teil ganz in Grossbuchstaben (höchstens drei Wörter), der mit einem
      Vermerk endet («SEM-INTERN», «NUR INTERN», «STRICTLY CONFIDENTIAL»): Im Zweifel sperrt die Erkennung lieber zu viel als zu wenig.
      Ausgenommen sind dort «INTERNE» und «INTERNO», die als Beiwort häufig sind («NOTE INTERNE»); als eigener Teil zählen sie.
-     «Interne Weisung» oder «die interne Kommunikation» sind keine Vermerke. */
+     «Interne Weisung» oder «die interne Kommunikation» sind keine Vermerke. Gesperrt geschriebene Vermerke («V E R T R A U L I C H»)
+     zählen wie gewöhnliche, ebenso ein Zusatz ohne Trennzeichen: nach «Klassifizierung …» oder wenn der Vermerk in Grossbuchstaben
+     am Anfang steht und klein, mit Ziffer oder Klammer weitergeht («VERTRAULICH gemäss …»). */
   const CLASSIF = [
     { level: 3, label: 'GEHEIM', re: /^(?:geheim|secret|segreto)$/i },
     { level: 2, label: 'VERTRAULICH', re: /^(?:vertraulich|confidentiel(?:le)?|confidenziale|confidential)$/i },
@@ -197,6 +199,15 @@
     const w = t.split(/[\s\u2010\u2011-]+/).filter(Boolean);
     return w.length >= 2 && w.length <= 3 && CAPS_END.test(w[w.length - 1]) ? w[w.length - 1] : null;
   }
+  /** «V E R T R A U L I C H» → «VERTRAULICH»: nur, wenn der ganze Teil aus einzelnen Buchstaben besteht (mindestens fünf). */
+  const unspace = (t) => /^\p{L}(?: +\p{L}){4,}$/u.test(t) ? t.replace(/ +/g, '') : t;
+  /** Vermerk am Anfang eines Teils mit Zusatz ohne Trennzeichen. labeled: Davor stand «Klassifizierung». */
+  function leadMark(t, labeled) {
+    const m = /^(ad uso interno|uso interno|\p{L}+)(?=[\s(])\s*(.*)$/iu.exec(t);
+    if (!m) return null;
+    const caps = m[1] === m[1].toUpperCase();
+    return caps && (labeled || /^[\p{Ll}\d(]/u.test(m[2])) ? m[1] : null;
+  }
   /** Sucht in Zeilen (Liste oder Text mit Zeilenumbrüchen) den höchsten Vermerk. Ergebnis: {level, label} oder null; label ist
       der Vermerk, wie er im Dokument steht, in Grossbuchstaben. */
   function findClassification(input) {
@@ -206,11 +217,36 @@
       const line = String(raw || '').replace(/[\u00a0\u202f]/g, ' ').trim();
       if (!line || line.length > 160) continue;
       for (const seg of line.split(/\s*(?:[|·•\/;,\t]|\s[–—-]\s)\s*/)) {
-        const t = seg.replace(CL_PREFIX, '').replace(/^[\s«»"“”„'’()\[\]*_.:-]+|[\s«»"“”„'’()\[\]*_.:!-]+$/g, '');
+        const bare = seg.replace(CL_PREFIX, ''), t = unspace(bare.replace(/^[\s«»"“”„'’()\[\]*_.:-]+|[\s«»"“”„'’()\[\]*_.:!-]+$/g, ''));
         if (!t) continue;
-        const end = capsEnd(t);
-        for (const c of CLASSIF) if ((c.re.test(t) || (end && c.re.test(end))) && (!best || c.level > best.level)) best = { level: c.level, label: t.toUpperCase() };
+        const end = capsEnd(t), lead = leadMark(t, bare !== seg);
+        for (const c of CLASSIF) {
+          if (best && c.level <= best.level) continue;
+          if (c.re.test(t) || (end && c.re.test(end))) best = { level: c.level, label: t.toUpperCase() };
+          else if (lead && c.re.test(lead)) best = { level: c.level, label: lead.toUpperCase() };
+        }
       }
+    }
+    return best;
+  }
+
+  /** Vermerk irgendwo im Text (paras: [{text, kind}]). Strenger als findClassification, weil «intern» und «vertraulich» im Text
+      gewöhnliche Wörter sind. Es zählen nur:
+        - eine ganze Zeile, die aus dem Vermerk in Grossbuchstaben besteht (in Tabellenzellen erst ab VERTRAULICH: «INTERN | EXTERN» ist eine
+          häufige Tabelle)
+        - eine Zeile «Klassifizierung: …» mit Vermerk
+        - der Absatz nach einer Zeile, die nur «Klassifizierung» heisst (Metadatentabelle: Beschriftung und Wert in zwei Zellen) */
+  const CL_LABEL = /^(?:klassifi(?:zierung|kation)(?:svermerk|sstufe)?|classification|mention de classification|classificazione|livello di classificazione)\s*:?$/i;
+  function findClassificationIn(paras) {
+    let best = null, label = false;
+    const take = (c) => { if (c && (!best || c.level > best.level)) best = c; };
+    for (const p of paras) for (const raw of String(p.text || '').split('\n')) {
+      const line = raw.replace(/[\u00a0\u202f]/g, ' ').trim(); if (!line) continue;
+      if (line.length > 160) { label = false; continue; }
+      const own = !/[|·•\/;,\t]/.test(line);
+      if (label || (CL_PREFIX.test(line) && /[:：]/.test(line))) take(findClassification([line]));
+      else if (own && line === line.toUpperCase()) { const c = findClassification([line]); if (c && (c.level >= 2 || p.kind !== 'cell')) take(c); }
+      label = CL_LABEL.test(line);
     }
     return best;
   }
@@ -221,5 +257,5 @@
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-  DP.lang = { STOPSET, words, wordCount, detect, sentences, findDates, findNumbers, findLegalRefs, findUrls, findClassification, GLOSSARY, LIDX, KNOWN_ACR, MONTHS, esc, U };
+  DP.lang = { STOPSET, words, wordCount, detect, sentences, findDates, findNumbers, findLegalRefs, findUrls, findClassification, findClassificationIn, GLOSSARY, LIDX, KNOWN_ACR, MONTHS, esc, U };
 })(globalThis.DP = globalThis.DP || {});

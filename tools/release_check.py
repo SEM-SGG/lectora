@@ -10,7 +10,7 @@ version.json muss dieselben Regeln erfüllen wie die Versionsabfrage in src/upda
 Version X.Y.Z, Datum JJJJ-MM-TT, Hinweis in de, fr, it mit höchstens 200 Zeichen, ohne spitze Klammern, Steuerzeichen und Adressen.
 Der Workflow release legt diese Datei nach bestandenen Tests auf GitHub Pages ab (https://sem-sgg.github.io/lectora/version.json).
 
-Produktdokumentation (docs/lectora-dokumentation.html, auf GitHub Pages als dokumentation.html): Alle Versionsangaben darin nennen
+Produktdokumentation (docs/dokumentation/index.html, auf GitHub Pages als dokumentation.html): Alle Versionsangaben darin nennen
 dieselbe Version X.Y.Z. Erste und zweite Zahl müssen der Version entsprechen, die letzte darf kleiner sein: Eine Korrekturversion
 braucht keine neue Dokumentation, eine Haupt- oder Nebenversion schon. Fehlt die Datei (Kopien in den Tests), entfällt diese Prüfung.
 Die festen Kennzahlen der Dokumentation (Kriterien, Erlasse, Dateigrössen) prüft tools/doku_check.py nach dem Build.
@@ -47,7 +47,7 @@ def load_json(name, errs):
 
 
 SPRACHE = {'de': 'Deutsch', 'fr': 'Französisch', 'it': 'Italienisch'}
-DOKU = 'docs/lectora-dokumentation.html'
+DOKU = 'docs/dokumentation/index.html'
 # Versionsangaben der Dokumentation: «Version 2.1.0», «Versione 2.1.0», «(v2.1.0)», «· v2.1.0», «Lectora-2.1.0.html» (Titel, Kopf,
 # Datenfluss, Kriterien, Fuss)
 DOKU_VER = re.compile(r'(?:\bVersione? |\(v|· v|Lectora-)(\d+\.\d+\.\d+)\b')

@@ -100,6 +100,16 @@ put('test/fixtures/meta.docx', office_variant(os.path.join(FX, 'weisung_de_demo.
      'docProps/custom.xml': '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="Sachbearbeitung"><vt:lpwstr>Hans Sachbearbeiter</vt:lpwstr></property></Properties>'}))
 from PIL import Image
 jb = io.BytesIO(); im = Image.new('RGB', (4, 4)); ex = im.getexif(); ex[0x013B] = 'Anna Fotografin'; im.save(jb, 'JPEG', exif=ex)
+# WebP: EXIF und XMP; Schriften nur mit bekannter Prüfsumme
+for rel, kw in (('docs/bild_exif.webp', {'exif': ex}), ('docs/bild_xmp.webp', {'xmp': b'<x:xmpmeta><dc:creator><rdf:li>Anna Fotografin</rdf:li></dc:creator></x:xmpmeta>'}), ('docs/bild_ohne.webp', {})):
+    wb = io.BytesIO(); im.save(wb, 'WEBP', lossless=True, **kw); put(rel, wb.getvalue())
+put('docs/fremd.woff2', b'wOF2' + bytes(60))
+schrift = os.path.join(ROOT, 'docs', 'dokumentation', 'schriften'); shutil.copy(os.path.join(schrift, sorted(os.listdir(schrift))[0]), os.path.join(repo, 'docs', 'plex.woff2'))
+found = run()
+check(has(found, 'docs/bild_exif.webp', 'Anna Fotografin') and has(found, 'docs/bild_xmp.webp', 'Anna Fotografin'), 'WebP: Name in EXIF und XMP erkannt')
+check(not has(found, 'docs/bild_ohne.webp', '') and not has(found, 'docs/plex.woff2', ''), 'WebP ohne Metadaten und bekannte Schrift: kein Befund')
+check(has(found, 'docs/fremd.woff2', 'unbekannter Art'), 'unbekannte Schriftdatei erkannt')
+for rel in ('bild_exif.webp', 'bild_xmp.webp', 'bild_ohne.webp', 'fremd.woff2', 'plex.woff2'): os.remove(os.path.join(repo, 'docs', rel))
 put('test/fixtures/bild.docx', office_variant(os.path.join(FX, 'weisung_de_demo.docx'), None, {'word/media/foto.jpg': jb.getvalue()}))
 zb = io.BytesIO(); zz = zipfile.ZipFile(zb, 'w'); zz.writestr('liste.txt', 'intern'); zz.close(); put('tools/daten.zip', zb.getvalue())
 put('docs/bild.jpg', jb.getvalue())
