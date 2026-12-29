@@ -25,7 +25,7 @@
     "test:browser": "python3 test/run.py browser",
     "test:offline": "python3 test/run.py offline",
     "test:netz": "python3 test/run.py netz",
-    "lint": "eslint .",
+    "lint": "node tools/lint.mjs",
     "hygiene": "python3 tools/hygiene.py",
     "erlasse": "python3 tools/erlasse_abgleich.py",
     "norm": "python3 tools/norm.py"

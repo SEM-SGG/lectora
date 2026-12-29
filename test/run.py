@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY, NODE = sys.executable, os.environ.get('NODE', 'node')
 # Ein Eintrag: 'datei' oder 'datei teil' (Argument für die Testdatei), oder (Name, Befehl)
 GROUPS = {
-    'schnell': [('lint', [NODE, 'node_modules/eslint/bin/eslint.js', '.']), 'i18n_test.mjs', 'ausbau_test.mjs', 'sprachkorpus_test.mjs', 'werkzeug_test.mjs', 'ki_test.mjs', 'profile_test.mjs', 'erlasse_test.py', 'statik_test.mjs', 'release_test.py',
+    'schnell': [('lint', [NODE, 'tools/lint.mjs']), 'i18n_test.mjs', 'ausbau_test.mjs', 'sprachkorpus_test.mjs', 'werkzeug_test.mjs', 'ki_test.mjs', 'profile_test.mjs', 'erlasse_test.py', 'statik_test.mjs', 'release_test.py',
                 ('hygiene', [PY, 'tools/hygiene.py']), ('hygiene-commits', [PY, 'tools/hygiene.py', '--commits']), 'hygiene_test.py',
                 ('notices', [NODE, 'tools/notices.mjs', '--check']),
                 ('versionen', [PY, 'tools/release_check.py', '--aktuell']), ('dokumentation', [PY, 'tools/doku_check.py']), 'doku_test.py'],

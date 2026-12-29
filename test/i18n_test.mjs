@@ -1,5 +1,6 @@
 // Prüft: gleiche Schlüssel in de/fr/it, gleiche Platzhalter, keine leeren Texte, alle im Code verwendeten Schlüssel vorhanden, kein ß.
 import fs from 'node:fs';
+import { uiSource } from '../tools/quellen.mjs';
 globalThis.DP = {};
 for (const f of ['lang', 'i18n', 'rules', 'modal']) (0, eval)(fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8'));
 const { DICT } = DP.i18n; let bad = 0; const err = (m) => { console.log('FEHLER', m); bad++; };
@@ -18,7 +19,7 @@ for (const k of keys) for (const l of ['de', 'fr', 'it']) {
 if (/ß/.test(JSON.stringify(DICT.de).replace(/statt Eszett|ß»|«ß/g, ''))) err('de enthält ß');
 for (const k of Object.keys(DICT.fr)) if (/[^ \s«(][;:!?](?=\s|$)/.test(DICT.fr[k].replace(/https?:\S+/g, '')) && !/\{\w+\}[:;]/.test(DICT.fr[k])) err('fr ohne geschütztes Leerzeichen vor Satzzeichen: ' + k + ' = ' + DICT.fr[k]);
 // Schlüssel aus dem Code
-const src = ['ui', 'rules', 'align', 'ai'].map(f => fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8')).join('\n');
+const src = [uiSource().code].concat(['rules', 'align', 'ai'].map(f => fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8'))).join('\n');
 const used = new Set();
 for (const m of src.matchAll(/\bt[n]?\(\s*'([\w.]+)'/g)) used.add(m[1]);
 for (const m of src.matchAll(/key: '(f\.[\w.]+)'/g)) used.add(m[1]);

@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { noticesComment } from './tools/notices.mjs';
+import { MODULES, uiSource } from './tools/quellen.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -105,9 +106,9 @@ const VERSION_URL = 'https://sem-sgg.github.io/lectora/version.json';
 
 /* ---------- Zusammensetzen ---------- */
 const esc = (s) => s.replace(/[\u00a0\u202f\u2011\u00ad]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-const MODULES = ['lang', 'erlasse', 'modal', 'i18n', 'parse', 'rules', 'align', 'recheck', 'profile', 'docx-export', 'annot-export', 'ai', 'duties'].concat(UPDATE_CHECK ? ['update'] : [], ['ui']);
 if (UPDATE_CHECK && !rd('src/update.js').includes("'" + VERSION_URL + "'")) throw new Error('src/update.js: Adresse der Versionsabfrage weicht von build.mjs ab');
-const js = MODULES.map(n => `/* === ${n}.js === */\n` + esc(rd(`src/${n}.js`))).join('\n').replace(/<\/script/gi, '<\\/script');
+const part = (n, code) => `/* === ${n}.js === */\n` + esc(code);
+const js = MODULES.concat(UPDATE_CHECK ? ['update'] : []).map(n => part(n, rd(`src/${n}.js`))).concat(part('ui', uiSource().code)).join('\n').replace(/<\/script/gi, '<\\/script');
 const css = fontFace + '\n' + rd('src/styles.css');
 let html = rd('src/index.template.html');
 const put = (mark, val) => { if (!html.includes(mark)) throw new Error('Platzhalter fehlt: ' + mark); html = html.split(mark).join(val); };

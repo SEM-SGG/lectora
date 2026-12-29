@@ -4,8 +4,8 @@
    Die Anfrage trägt keine Dokumentdaten und keine Kennung: keine Abfrageparameter, keine eigenen Kopfzeilen, keine Cookies
    (credentials: 'omit'), kein Referrer, kein Zwischenspeicher. GitHub sieht wie bei jedem Webzugriff die IP-Adresse.
    Die Sicherheitsrichtlinie (CSP) der Offline-Ausgabe erlaubt genau diese Adresse (build.mjs, connect-src).
-   Alles, was zurückkommt, ist fremd: strenge Form, Längen, Versionsmuster; angezeigt wird es nur als Text (ui.js, textContent).
-   Der Link zum Herunterladen steht fest im Code (ui.js, RELEASE_URL) und stammt nie aus der Antwort.
+   Alles, was zurückkommt, ist fremd: strenge Form, Längen, Versionsmuster; angezeigt wird es nur als Text (src/ui/versionshinweis.js, textContent).
+   Der Link zum Herunterladen steht fest im Code (src/ui/kern.js, RELEASE_URL) und stammt nie aus der Antwort.
    Fehlt dieses Modul (node build.mjs --offline --no-update-check), gibt es keine Abfrage: build.mjs lässt die Datei dann weg. */
 (function (DP) {
   'use strict';
@@ -31,7 +31,7 @@
   }
   // Ein Hinweistext: kurz, eine Zeile, keine Steuerzeichen, keine spitzen Klammern (kein Markup, auch nicht als Text) und nichts,
   // das wie eine Adresse aussieht (://, www., ein Hostname wie beispiel.ch): Der Hinweis soll nie zu einem anderen Download verleiten.
-  // Der Link zum Herunterladen steht fest im Code (ui.js, RELEASE_URL).
+  // Der Link zum Herunterladen steht fest im Code (src/ui/kern.js, RELEASE_URL).
   const URLISH = /:\/\/|\bwww\.|(?:^|[^\p{L}\d])[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.(?:[a-z]{2,24})(?![\p{L}\d])|@/iu;
   const okNote = (s) => typeof s === 'string' && s.trim().length > 0 && s.length <= NOTE_MAX && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029<>]/.test(s) && !URLISH.test(s);
 

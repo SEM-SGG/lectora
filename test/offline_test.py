@@ -49,7 +49,7 @@ check(bool(lic) and 'JSZip' in lic.group(1) and 'Apache License' in lic.group(1)
 code = html[lic.end():] if lic else html
 hosts = sorted(set(h for h in re.findall(r'https?://([a-z0-9.-]+)', code) if h))
 raw = re.findall(r'https://sem-sgg\.github\.io[^\s"\'`;)]*', code)
-# Abgefragt wird nur die Versionsdatei (CSP: connect-src); die Produktdokumentation ist ein gewöhnlicher Link der Anleitung (src/ui.js, DOC_URL)
+# Abgefragt wird nur die Versionsdatei (CSP: connect-src); die Produktdokumentation ist ein gewöhnlicher Link der Anleitung (src/ui/kern.js, DOC_URL)
 check(raw and all(u in (VERSION_URL, DOC_URL) for u in raw) and raw.count(DOC_URL) == 1 and f"connect-src {VERSION_URL};" in html,
       f'sem-sgg.github.io nur als Adresse der Versionsdatei (CSP, src/update.js) und einmal als Link auf die Produktdokumentation ({len(raw)}×)')
 check('raw.githubusercontent.com' not in code, 'keine Adresse auf raw.githubusercontent.com (frühere Versionsabfrage)')

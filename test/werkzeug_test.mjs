@@ -173,5 +173,11 @@ ok(RC.similarity(A, B) > 0.7 && RC.similarity(A, doc(['Völlig anderer Inhalt ü
   eq(f.map(apply), ['Zuständig ist die Sektion, die das Gesuch erhalten hat. Es gilt die Frist , wie besprochen.', 'Zuständig ist die Sektion ,die das Gesuch erhalten hat. Es gilt die Frist, wie besprochen.'], 'T03: Vorschlag ergibt «Sektion, die» bzw. «Frist, wie»');
 }
 
+/* ---------- Regeln: jedes lokale Kriterium hat genau eine Prüfung ---------- */
+{
+  const want = R.CATALOG.filter(c => !c.ai && !c.cmp).map(c => c.id).sort(), got = Object.keys(R.CHECKS).sort();
+  ok(JSON.stringify(want) === JSON.stringify(got), 'CHECKS deckt genau die lokalen Kriterien des Katalogs ab (' + got.length + ')');
+}
+
 console.log(n, 'Fälle;', bad, 'Fehler');
 process.exit(bad ? 1 : 0);

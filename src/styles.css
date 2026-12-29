@@ -171,7 +171,7 @@ a.util-btn[hidden] { display: none; }
 /* Zeichen der Wortmarke: aufgeschlagenes Buch mit Haken, links vor «Lectora»; Blau, weil die Marke eine Schaltfläche ist */
 .brand-ic { margin-right: var(--space-xxs); color: var(--primary); }
 .brand-sub { font-weight: 400; }
-/* Rechts neben der Wortmarke: Etikett «BETA» der Erprobungsphase (neutraler Tag, nicht bedienbar; Schalter BETA in src/ui.js) und das Symbol
+/* Rechts neben der Wortmarke: Etikett «BETA» der Erprobungsphase (neutraler Tag, nicht bedienbar; Schalter BETA in src/ui/kern.js) und das Symbol
    «Fehler melden oder Änderung vorschlagen» (Link in einem neuen Tab, so gross wie die Menüschaltfläche). Übernimmt den Abstand der Wortmarke
    zur Navigation. Im Druck ausgeblendet. */
 .brand-x { display: flex; align-items: center; flex: none; gap: var(--space-xxs); height: 100%; }

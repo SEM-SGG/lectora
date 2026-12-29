@@ -20,18 +20,21 @@ In `src/rules.js`, Liste `CATALOG`, nach `T10`:
 
 ## 2. Regel
 
-In `src/rules.js`, Funktion `runRules`, im Abschnitt Schreibweisen, nach der Regel `T10`:
+In `src/rules.js`, Objekt `CHECKS`, im Abschnitt Schreibweisen, nach der Prüfung `T10`:
 
 ```js
-if (run('T11')) for (const p of body) {
-  // «z.B.», «d.h.», «u.a.», «s.o.», «s.u.» ohne Leerzeichen; nicht mitten in einem Wort oder einer Zahl
-  const re = /(?<![\p{L}\p{N}.])(?:z\.B|d\.h|u\.a|s\.o|s\.u)\./gu;
-  let m;
-  while ((m = re.exec(p.text))) F.push(mk('T11', { para: p.i, start: m.index, end: m.index + m[0].length, fix: { start: m.index + 2, end: m.index + 2, repl: ' ' } }));
-}
+T11({ F, body }) {
+  for (const p of body) {
+    // «z.B.», «d.h.», «u.a.», «s.o.», «s.u.» ohne Leerzeichen; nicht mitten in einem Wort oder einer Zahl
+    const re = /(?<![\p{L}\p{N}.])(?:z\.B|d\.h|u\.a|s\.o|s\.u)\./gu;
+    let m;
+    while ((m = re.exec(p.text))) F.push(mk('T11', { para: p.i, start: m.index, end: m.index + m[0].length, fix: { start: m.index + 2, end: m.index + 2, repl: ' ' } }));
+  }
+},
 ```
 
-- `run('T11')` ist wahr, wenn das Kriterium eingeschaltet ist und zum Dokument passt (Sprache, Typ, Format).
+- Der Name der Funktion ist die Kennung des Kriteriums. `runRules` ruft sie nur auf, wenn das Kriterium eingeschaltet ist und zum Dokument passt (Sprache, Typ, Format).
+- In der Klammer steht, was die Prüfung braucht: `F` (Liste der Befunde), `doc`, `paras`, `body`, `heads`, `headText`, `fullText`, `numHeads`, `lang`, `M` (Metadaten), `P` (Parameter), `settings`.
 - `body` sind die Absätze ohne Fussnoten; `p.i` ist die Nummer des Absatzes.
 - `start` und `end` markieren die Stelle im Absatz. `fix` ist der Vorschlag: an Position `start` bis `end` den Text `repl` einsetzen (hier ein geschütztes Leerzeichen nach dem ersten Punkt).
 - Muster mit Buchstaben: nie `\b` (kennt keine Umlaute und Akzente). Nimm Unicode-Klassen wie oben oder die Hilfen in `src/lang.js` (`L.U()`).

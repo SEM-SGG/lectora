@@ -15,6 +15,8 @@ const rules = {
   'use-isnan': 'error', 'valid-typeof': 'error', 'no-eval': 'error', 'no-implied-eval': 'error', 'no-new-func': 'error', 'no-script-url': 'error', 'no-var': 'error'
 };
 export default [
+  // Teile einer Funktion: tools/lint.mjs prüft sie zusammengesetzt als src/ui.js
+  { ignores: ['src/ui/**', 'dist*/**', 'test/**'] },
   { files: ['src/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: globals([...BROWSER, ...LIBS]) }, rules },
   { files: ['*.mjs', 'tools/**/*.mjs'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals(NODE) }, rules }
 ];

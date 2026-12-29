@@ -201,35 +201,23 @@
     return Object.assign({ crit, cat: c.cat, sev: c.sev, source: 'rule', key: 'f.' + crit, params: {} }, extra);
   }
 
-  /** Führt alle lokalen Prüfungen aus. settings: {off:Set, terms:[{from,to}], acts:[eigene Erlasse aus DP.erlasse.parseCustom]} */
-  function runRules(doc, settings) {
-    settings = settings || {};
-    const off = settings.off || new Set();
-    const P = resolveParams(settings);
-    const F = [];
-    const lang = doc.lang;
-    const paras = doc.paras;
-    const body = paras.filter(p => p.kind !== 'fn');
-    const heads = paras.filter(p => p.kind === 'h');
-    const run = (id) => { const c = BY_ID[id]; return !off.has(id) && applies(c, doc); };
-    const checked = CATALOG.filter(c => !c.ai && !c.cmp && !off.has(c.id) && applies(c, doc) && !(c.custom && !(settings.terms && settings.terms.length))).map(c => c.id);
-    const headText = (doc.meta.headerFooter || '') + '\n' + body.slice(0, 14).map(p => p.text).join('\n');
-    const fullText = body.map(p => p.text).join('\n');
-
+  /** Je Kriterium eine Prüfung. Sie erhält den Kontext aus runRules (nur, was sie braucht) und hängt Befunde mit mk() an F an.
+      Die Reihenfolge hier ist die Reihenfolge der Befunde. Ob ein Kriterium gilt (Format, Sprache, Typ, ausgeschaltet), prüft runRules. */
+  const CHECKS = {
     /* ----- Formales ----- */
-    if (run('F01')) {
+    F01({ doc, F, paras, heads }) {
       const hasTitle = paras.some(p => p.kind === 'title') || (doc.format !== 'pptx' && heads.length && heads[0].i <= 3 && heads[0].level === 1 && heads.filter(h => h.level === 1).length === 1);
       if (!hasTitle) F.push(mk('F01'));
-    }
-    if (run('F02')) {
+    },
+    F02({ F, body, headText }) {
       const dates = L.findDates(headText);
       const tail = body.slice(-6).map(p => p.text).join('\n');
       if (!dates.length && !L.findDates(tail).length) F.push(mk('F02'));
-    }
-    if (run('F03')) {
+    },
+    F03({ F, body, headText }) {
       if (!ORG_U.test(headText) && !AUTHOR_U.test(headText) && !ORG_U.test(body.slice(-6).map(p => p.text).join('\n'))) F.push(mk('F03'));
-    }
-    if (run('F04')) {
+    },
+    F04({ doc, F, body, heads, fullText }) {
       const spec = SECTIONS[doc.type] || [];
       const hText = heads.map(h => h.text).join('\n');
       // Beschriftungen wie "Betreff:" am Absatzanfang zählen als Abschnittsmarke
@@ -239,17 +227,20 @@
         const scope = s.head ? body.slice(0, s.head).map(p => p.text).join('\n') : s.text ? fullText : hText + '\n' + labels + '\n' + short;
         if (!s.re.test(scope)) F.push(mk('F04', { key: 'f.F04', params: { sec: 'sec.' + doc.type + '.' + s.key }, sev: s.key === 'inkraft' || s.key === 'geltung' || s.key === 'adressat' ? 'error' : 'warn' }));
       }
-    }
-    if (run('F05')) { if (!VERSION_U.test(headText) && !VERSION_U.test(body.slice(-6).map(p => p.text).join('\n'))) F.push(mk('F05')); }
-    if (run('F06')) { const c = doc.meta.classification; if (c) F.push(mk('F06', { params: { label: c.label }, sev: c.level >= 2 ? 'warn' : 'info' })); }
-
+    },
+    F05({ F, body, headText }) {
+      if (!VERSION_U.test(headText) && !VERSION_U.test(body.slice(-6).map(p => p.text).join('\n'))) F.push(mk('F05'));
+    },
+    F06({ doc, F }) {
+      const c = doc.meta.classification; if (c) F.push(mk('F06', { params: { label: c.label }, sev: c.level >= 2 ? 'warn' : 'info' }));
+    },
     /* ----- Aufbau ----- */
-    if (run('S01')) {
+    S01({ F, heads }) {
       let prev = 0;
       for (const h of heads) { if (prev && h.level > prev + 1) F.push(mk('S01', { para: h.i, params: { from: prev, to: h.level } })); prev = h.level; }
-    }
-    const numHeads = heads.map(h => { const m = NUMWORD_HEAD.exec(h.text); return m ? { h, num: m[1], parts: m[1].split('.').map(Number) } : null; }).filter(Boolean);
-    if (run('S02') && numHeads.length >= 2) {
+    },
+    S02({ F, heads, numHeads }) {
+      if (!(numHeads.length >= 2)) return;
       const last = {};
       for (const nh of numHeads) {
         const parent = nh.parts.slice(0, -1).join('.');
@@ -264,25 +255,36 @@
       const lvl1 = heads.filter(h => h.level === (numHeads[0].h.level));
       const un = lvl1.filter(h => !NUMWORD_HEAD.test(h.text) && !h.autoNum && !SUMMARY_U.test(h.text) && !TOC_RE.test(h.text.trim()) && !/^(?:anhang|anhänge|annexe|allegat)/i.test(h.text));
       if (un.length && un.length < lvl1.length) for (const h of un.slice(0, 3)) F.push(mk('S02', { key: 'f.S02.mixed', para: h.i, sev: 'info' }));
-    }
-    if (run('S03')) {
+    },
+    S03({ F, paras }) {
       for (let k = 0; k < paras.length; k++) {
         const p = paras[k]; if (p.kind !== 'h') continue;
         let j = k + 1; while (j < paras.length && paras[j].kind === 'fn') j++;
         const nx = paras[j];
         if (!nx || (nx.kind === 'h' && nx.level <= p.level)) F.push(mk('S03', { para: p.i }));
       }
-    }
-    if (run('S04') && doc.meta.words > P['S04.minWords'] && !heads.some(h => SUMMARY_U.test(h.text)) && !body.slice(0, 12).some(p => SUMMARY_U.test(p.text) && p.text.length < 60)) F.push(mk('S04', { params: { words: doc.meta.words } }));
-    if (run('S05') && doc.meta.words > P['S05.minWords'] && heads.length >= P['S05.minHeads'] && !doc.meta.hasToc && !paras.some(p => TOC_RE.test(p.text.trim()))) F.push(mk('S05', { params: { heads: heads.length } }));
-    if (run('S06')) for (const p of body) if (p.kind === 'p') { const w = L.wordCount(p.text); if (w > P['S06.maxWords']) F.push(mk('S06', { para: p.i, params: { words: w } })); }
-    if (run('S07') && doc.meta.words > 300 && doc.meta.headingStyles === 0) F.push(mk('S07'));
-    if (run('S08')) for (const n of doc.meta.slidesNoTitle || []) F.push(mk('S08', { params: { slide: n }, slide: n }));
-    if (run('S09')) (doc.meta.slideWords || []).forEach((w, k) => { if (w > P['S09.maxWords']) F.push(mk('S09', { params: { slide: k + 1, words: w }, slide: k + 1 })); });
-
+    },
+    S04({ doc, P, F, body, heads }) {
+      if (doc.meta.words > P['S04.minWords'] && !heads.some(h => SUMMARY_U.test(h.text)) && !body.slice(0, 12).some(p => SUMMARY_U.test(p.text) && p.text.length < 60)) F.push(mk('S04', { params: { words: doc.meta.words } }));
+    },
+    S05({ doc, P, F, paras, heads }) {
+      if (doc.meta.words > P['S05.minWords'] && heads.length >= P['S05.minHeads'] && !doc.meta.hasToc && !paras.some(p => TOC_RE.test(p.text.trim()))) F.push(mk('S05', { params: { heads: heads.length } }));
+    },
+    S06({ P, F, body }) {
+      for (const p of body) if (p.kind === 'p') { const w = L.wordCount(p.text); if (w > P['S06.maxWords']) F.push(mk('S06', { para: p.i, params: { words: w } })); }
+    },
+    S07({ doc, F }) {
+      if (doc.meta.words > 300 && doc.meta.headingStyles === 0) F.push(mk('S07'));
+    },
+    S08({ doc, F }) {
+      for (const n of doc.meta.slidesNoTitle || []) F.push(mk('S08', { params: { slide: n }, slide: n }));
+    },
+    S09({ doc, P, F }) {
+      (doc.meta.slideWords || []).forEach((w, k) => { if (w > P['S09.maxWords']) F.push(mk('S09', { params: { slide: k + 1, words: w }, slide: k + 1 })); });
+    },
     /* ----- Sprache ----- */
-    const textParas = body.filter(p => p.kind !== 'cell' || L.wordCount(p.text) > 6);
-    if (run('L01')) {
+    L01({ P, F, body }) {
+      const textParas = body.filter(p => p.kind !== 'cell' || L.wordCount(p.text) > 6);
       for (const p of textParas) {
         if (p.kind === 'h' || p.kind === 'title') continue;
         for (const s of L.sentences(p.text)) {
@@ -290,32 +292,35 @@
           if (w > P['L01.note']) F.push(mk('L01', { para: p.i, start: s.start, end: s.end, params: { words: w }, sev: w > P['L01.warn'] ? 'warn' : 'info' }));
         }
       }
-    }
-    if (run('L02')) {
+    },
+    L02({ F, body }) {
       const OKDUP = /^(?:nous|vous|sie|die|der|das|bien|très|si|ci|là|so|lei|loro|tra|ha)$/i;
       const re = /(?<![\p{L}\d])([\p{L}]{2,})[ \u00a0]+\1(?![\p{L}\d])/giu;
       for (const p of body) { let m; re.lastIndex = 0; while ((m = re.exec(p.text))) { if (OKDUP.test(m[1])) continue; F.push(mk('L02', { para: p.i, start: m.index, end: m.index + m[0].length, fix: { start: m.index, end: m.index + m[0].length, repl: m[1] } })); } }
-    }
-    if (run('L03')) {
+    },
+    L03({ F, body }) {
       for (const p of body) for (const re of PLACEHOLDER) { let m; re.lastIndex = 0; while ((m = re.exec(p.text))) F.push(mk('L03', { para: p.i, start: m.index, end: m.index + m[0].length })); }
-    }
-    if (run('L04')) {
+    },
+    L04({ F, lang, body }) {
       for (const p of body) {
         if (p.kind === 'title' || p.kind === 'h') continue;
         const d = L.detect(p.text);
         if (d.n >= 8 && d.lang && d.lang !== lang && d.conf > 0.18 && d.score > 0.25) F.push(mk('L04', { para: p.i, params: { found: 'lang.' + d.lang, exp: 'lang.' + lang } }));
       }
-    }
-    if (run('L05') && GENDER[lang]) {
+    },
+    L05({ F, lang, body }) {
+      if (!(GENDER[lang])) return;
       for (const p of body) for (const re of GENDER[lang]) { let m; re.lastIndex = 0; while ((m = re.exec(p.text))) { if (L.findUrls(p.text).some(u => m.index >= u.start && m.index < u.end)) continue; F.push(mk('L05', { para: p.i, start: m.index, end: m.index + m[0].length })); } }
-    }
-    if (run('L06') && VAGUE[lang]) {
+    },
+    L06({ F, lang, body }) {
+      if (!(VAGUE[lang])) return;
       for (const p of body) { if (p.kind === 'h' || p.kind === 'title') continue; const re = VAGUE[lang]; let m; re.lastIndex = 0; while ((m = re.exec(p.text))) F.push(mk('L06', { para: p.i, start: m.index, end: m.index + m[0].length, params: { word: m[0] } })); }
-    }
-
+    },
     /* ----- Schreibweisen ----- */
-    if (run('T01')) for (const p of paras) { const re = /ß/g; let m; while ((m = re.exec(p.text))) { const ws = p.text.lastIndexOf(' ', m.index) + 1; let we = p.text.slice(m.index).search(/[\s.,;:!?)»"]/); we = we < 0 ? p.text.length : m.index + we; F.push(mk('T01', { para: p.i, start: ws, end: we, fix: { start: m.index, end: m.index + 1, repl: 'ss' } })); } }
-    if (run('T02')) {
+    T01({ F, paras }) {
+      for (const p of paras) { const re = /ß/g; let m; while ((m = re.exec(p.text))) { const ws = p.text.lastIndexOf(' ', m.index) + 1; let we = p.text.slice(m.index).search(/[\s.,;:!?)»"]/); we = we < 0 ? p.text.length : m.index + we; F.push(mk('T01', { para: p.i, start: ws, end: we, fix: { start: m.index, end: m.index + 1, repl: 'ss' } })); } }
+    },
+    T02({ doc, F, lang, paras }) {
       const open = lang === 'fr' ? '«\u00a0' : '«', close = lang === 'fr' ? '\u00a0»' : '»';
       for (const p of paras) {
         const res = [/„([^“”"„]{1,300})[“”"]/g, /“([^“”"]{1,300})”/g, /"([^"\n]{1,300})"/g];
@@ -328,8 +333,8 @@
           let m; const r1 = /«[ \u00a0\u202f]+|[ \u00a0\u202f]+»/g; while ((m = r1.exec(p.text))) F.push(mk('T02', { key: 'f.T02.space', para: p.i, start: Math.max(0, m.index - 8), end: Math.min(p.text.length, m.index + m[0].length + 8), fix: { start: m.index, end: m.index + m[0].length, repl: m[0].trim() } }));
         }
       }
-    }
-    if (run('T03')) {
+    },
+    T03({ doc, F, lang, paras }) {
       for (const p of paras) {
         if (doc.format === 'pdf') continue; // Abstände in PDF sind Extraktionsartefakte
         const urls = L.findUrls(p.text);
@@ -348,17 +353,17 @@
           while ((m = r4.exec(p.text))) { if (inUrl(m.index) || /\d$/.test(p.text.slice(0, m.index)) && m[2] === ':' && /^\d/.test(p.text.slice(m.index + m[0].length))) continue; F.push(mk('T03', { key: 'f.T03.frnbsp', para: p.i, start: Math.max(0, m.index - 12), end: m.index + m[0].length, fix: { start: m.index, end: m.index + m[1].length, repl: '\u00a0' } })); }
         }
       }
-    }
-    const allDates = [];
-    for (const p of body) for (const d of L.findDates(p.text)) allDates.push({ p, d });
-    if (run('T04')) {
+    },
+    T04({ F, body }) {
+      const allDates = [];
+      for (const p of body) for (const d of L.findDates(p.text)) allDates.push({ p, d });
       const prose = allDates.filter(x => x.p.kind !== 'cell');
       const long = prose.filter(x => x.d.form === 'long').length;
       const numeric = prose.filter(x => x.d.form === 'dot' || x.d.form === 'iso');
       for (const x of prose.filter(x => x.d.form === 'slash')) F.push(mk('T04', { key: 'f.T04.slash', para: x.p.i, start: x.d.start, end: x.d.end, sev: 'warn' }));
       if (long && numeric.length) for (const x of numeric.slice(0, 6)) F.push(mk('T04', { para: x.p.i, start: x.d.start, end: x.d.end, params: { long, num: numeric.length } }));
-    }
-    if (run('T05')) {
+    },
+    T05({ F, body }) {
       const styles = { space: [], apos: [], dot: [] };
       for (const p of body) {
         const skip = L.findDates(p.text).map(d => [d.start, d.end]).concat(L.findUrls(p.text).map(u => [u.start, u.end]));
@@ -376,9 +381,11 @@
         const toSpace = minor === styles.apos;
         for (const x of minor.slice(0, 8)) F.push(mk('T05', { para: x.p.i, start: x.n.start, end: x.n.end, params: { a: styles.space.length, b: styles.apos.length }, fix: { start: x.n.start, end: x.n.end, repl: toSpace ? x.n.raw.replace(/['’]/g, '\u00a0') : x.n.raw.replace(/[ \u00a0\u202f](?=\d{3})/g, '’') } }));
       }
-    }
-    if (run('T06')) for (const p of body) { const re = /(\d)%/g; let m; while ((m = re.exec(p.text))) F.push(mk('T06', { para: p.i, start: Math.max(0, m.index - 4), end: m.index + 2, fix: { start: m.index + 1, end: m.index + 1, repl: '\u00a0' } })); }
-    if (run('T07')) {
+    },
+    T06({ F, body }) {
+      for (const p of body) { const re = /(\d)%/g; let m; while ((m = re.exec(p.text))) F.push(mk('T06', { para: p.i, start: Math.max(0, m.index - 4), end: m.index + 2, fix: { start: m.index + 1, end: m.index + 1, repl: '\u00a0' } })); }
+    },
+    T07({ F, body, fullText }) {
       const occ = {};
       const re = /(?<![\p{L}\d\-])\p{Lu}{2,8}(?![\p{L}\d])/gu;
       for (const p of body) {
@@ -397,8 +404,8 @@
         const o = occ[a][0];
         F.push(mk('T07', { para: o.p.i, start: o.start, end: o.start + a.length, params: { acr: a, n: occ[a].length } }));
       }
-    }
-    if (run('T08')) {
+    },
+    T08({ F, lang, body }) {
       for (const p of body) {
         let m;
         const r1 = /\b(Art|Abs|Bst|Ziff|al|let|ch|cpv|lett)\.(?=\d)/g; while ((m = r1.exec(p.text))) F.push(mk('T08', { key: 'f.T08.space', para: p.i, start: m.index, end: Math.min(p.text.length, m.index + m[0].length + 4), fix: { start: m.index + m[0].length, end: m.index + m[0].length, repl: '\u00a0' } }));
@@ -407,14 +414,15 @@
           const r3 = /\blit\.(?=[ \u00a0][a-z]\b)/g; while ((m = r3.exec(p.text))) F.push(mk('T08', { key: 'f.T08.lit', para: p.i, start: m.index, end: m.index + m[0].length + 2, fix: { start: m.index, end: m.index + 4, repl: 'Bst.' } }));
         }
       }
-    }
-    if (run('T09') && settings.terms && settings.terms.length) {
+    },
+    T09({ settings, F, paras }) {
+      if (!(settings.terms && settings.terms.length)) return;
       for (const t of settings.terms) {
         const re = new RegExp('(?<![\\p{L}\\d])' + L.esc(t.from) + '(?![\\p{L}\\d])', 'giu');
         for (const p of paras) { let m; while ((m = re.exec(p.text))) F.push(mk('T09', { para: p.i, start: m.index, end: m.index + m[0].length, params: { from: m[0], to: t.to || '' }, key: t.to ? 'f.T09' : 'f.T09.avoid', fix: t.to ? { start: m.index, end: m.index + m[0].length, repl: t.to } : undefined })); }
       }
-    }
-    if (run('T10')) {
+    },
+    T10({ F, body }) {
       const groups = {};
       const re = /\p{L}+(?:-\p{L}+)+|\p{L}{6,}/gu;
       for (const p of body) { let m; re.lastIndex = 0; while ((m = re.exec(p.text))) { const low = m[0].toLowerCase(); const key = low.replace(/-/g, ''); if (key.length < 6) continue; const g = groups[key] = groups[key] || {}; (g[low] = g[low] || []).push({ p, start: m.index, raw: m[0] }); } }
@@ -426,10 +434,9 @@
         const minor = groups[key][forms[forms.length - 1]][0];
         F.push(mk('T10', { para: minor.p.i, start: minor.start, end: minor.start + minor.raw.length, params: { forms: forms.map(f => groups[key][f][0].raw + ' (' + groups[key][f].length + '×)').join(', ') } }));
       }
-    }
-
+    },
     /* ----- Verweise ----- */
-    if (run('R01')) {
+    R01({ F, paras, body, numHeads }) {
       const nums = new Set(numHeads.map(n => n.num));
       const annex = new Set();
       const ANX = /^(?:anhang|annexe|allegato|beilage|appendice)[ \u00a0]+(\d+|[A-Z])\b/i;
@@ -455,15 +462,15 @@
           if (!annex.has(m[1].toUpperCase())) F.push(mk('R01', { key: 'f.R01.annex', para: p.i, start: m.index, end: m.index + m[0].length, params: { ref: m[0] } }));
         }
       }
-    }
-    if (run('R02')) {
+    },
+    R02({ F, paras }) {
       for (const p of paras) {
         let m;
         const r = /\bhttp:\/\/[^\s<>«»"“”)\]]+/g; while ((m = r.exec(p.text))) F.push(mk('R02', { para: p.i, start: m.index, end: m.index + m[0].length, fix: { start: m.index, end: m.index + 7, repl: 'https://' } }));
         const r2 = /\bhttps?(?::\/(?!\/)|\/\/|:\/\/\s)\S*/g; while ((m = r2.exec(p.text))) F.push(mk('R02', { key: 'f.R02.bad', para: p.i, start: m.index, end: m.index + m[0].length, sev: 'warn' }));
       }
-    }
-    if (run('R03')) {
+    },
+    R03({ F, paras, body }) {
       const CAP = /^(Abbildung|Abb\.|Tabelle|Tab\.|Grafik|Figure|Fig\.|Tableau|Graphique|Figura|Tabella|Grafico)[ \u00a0](\d+)\s*[:.–\-]/i;
       const kindOf = (w) => /^(?:tab)/i.test(w) ? 'T' : 'A';
       const caps = new Set();
@@ -473,9 +480,9 @@
         if (CAP.test(p.text.trim())) continue;
         let m; while ((m = r.exec(p.text))) if (!caps.has(kindOf(m[1]) + m[2])) F.push(mk('R03', { para: p.i, start: m.index, end: m.index + m[0].length, params: { ref: m[0] } }));
       }
-    }
-
-    if (run('R04') && DP.erlasse) {
+    },
+    R04({ settings, F, lang, paras }) {
+      if (!(DP.erlasse)) return;
       // a) Kürzel und SR-Nummer gehören zu verschiedenen Erlassen (Fehler); b) Kürzel einer anderen Sprachfassung im Fliesstext (Warnung)
       const E = DP.erlasse, idx = E.index(settings.acts);
       for (const p of paras) {
@@ -490,29 +497,57 @@
             params: { tok: x.tok, sr: x.act.sr, from: 'lang.' + x.from, here: 'lang.' + lang, dst: x.dst || '', title: x.act.short[lang] || '' } }));
         }
       }
-    }
-
+    },
     /* ----- Dokumenttechnik ----- */
-    const M = doc.meta;
-    if (run('D01') && M.tracked && (M.tracked.ins + M.tracked.del) > 0) F.push(mk('D01', { params: { n: M.tracked.ins + M.tracked.del } }));
-    if (run('D02') && M.comments > 0) F.push(mk('D02', { params: { n: M.comments } }));
-    if (run('D03') && M.highlights > 0) F.push(mk('D03', { params: { n: M.highlights } }));
-    if (run('D04') && M.imagesNoAlt > 0) F.push(mk('D04', { params: { n: M.imagesNoAlt, total: M.images } }));
-    if (run('D05') && !(M.title || '').trim()) F.push(mk('D05'));
-    if (run('D06') && M.tagged === false && !M.noText) F.push(mk('D06'));
-    if (run('D07') && M.noText) F.push(mk('D07'));
-    if (run('D08')) {
+    D01({ F, M }) {
+      if (M.tracked && (M.tracked.ins + M.tracked.del) > 0) F.push(mk('D01', { params: { n: M.tracked.ins + M.tracked.del } }));
+    },
+    D02({ F, M }) {
+      if (M.comments > 0) F.push(mk('D02', { params: { n: M.comments } }));
+    },
+    D03({ F, M }) {
+      if (M.highlights > 0) F.push(mk('D03', { params: { n: M.highlights } }));
+    },
+    D04({ F, M }) {
+      if (M.imagesNoAlt > 0) F.push(mk('D04', { params: { n: M.imagesNoAlt, total: M.images } }));
+    },
+    D05({ F, M }) {
+      if (!(M.title || '').trim()) F.push(mk('D05'));
+    },
+    D06({ F, M }) {
+      if (M.tagged === false && !M.noText) F.push(mk('D06'));
+    },
+    D07({ F, M }) {
+      if (M.noText) F.push(mk('D07'));
+    },
+    D08({ P, F, M }) {
       // Kleinste Schrift je Folie (slideMinFont); ältere Metadaten kennen nur die Folien unter 14 Punkt
       const small = M.slideMinFont ? M.slideMinFont.map((size, k) => ({ slide: k + 1, size })).filter(s => s.size != null && s.size < P['D08.minPt']) : (M.smallFont || []).filter(s => s.size < P['D08.minPt']);
       for (const s of small) F.push(mk('D08', { params: { slide: s.slide, size: s.size }, slide: s.slide }));
     }
+  };
 
-    let k = 0;
-    for (const f of F) {
-      f.id = doc.id + '-r' + (++k); f.docId = doc.id;
+  /** Führt alle lokalen Prüfungen aus. settings: {off:Set, terms:[{from,to}], acts:[eigene Erlasse aus DP.erlasse.parseCustom]} */
+  function runRules(doc, settings) {
+    settings = settings || {};
+    const off = settings.off || new Set(), F = [], paras = doc.paras;
+    const body = paras.filter(p => p.kind !== 'fn'), heads = paras.filter(p => p.kind === 'h');
+    const on = CATALOG.filter(c => !c.ai && !c.cmp && !off.has(c.id) && applies(c, doc)).map(c => c.id);
+    const checked = on.filter(id => !BY_ID[id].custom || (settings.terms && settings.terms.length));
+    const ctx = {
+      doc, settings, F, paras, body, heads, lang: doc.lang, M: doc.meta, P: resolveParams(settings),
+      headText: (doc.meta.headerFooter || '') + '\n' + body.slice(0, 14).map(p => p.text).join('\n'),
+      fullText: body.map(p => p.text).join('\n'),
+      // Überschriften mit Nummer: h, num («2.1»), parts ([2, 1])
+      numHeads: heads.map(h => { const m = NUMWORD_HEAD.exec(h.text); return m ? { h, num: m[1], parts: m[1].split('.').map(Number) } : null; }).filter(Boolean)
+    };
+    for (const id in CHECKS) if (on.includes(id)) CHECKS[id](ctx);
+
+    F.forEach((f, k) => {
+      f.id = doc.id + '-r' + (k + 1); f.docId = doc.id;
       if (f.para != null && f.start != null) f.quote = paras[f.para].text.slice(f.start, f.end);
       f.accepted = false;
-    }
+    });
     return { findings: F, checked };
   }
 
@@ -526,5 +561,5 @@
     return out.filter(t => t.from.length >= 2);
   }
 
-  DP.rules = { CATS, CATALOG, BY_ID, PARAMS, PARAM_BY_ID, clampParam, resolveParams, paramValues, applies, runRules, parseTerms, SECTIONS };
+  DP.rules = { CATS, CATALOG, BY_ID, PARAMS, PARAM_BY_ID, clampParam, resolveParams, paramValues, applies, CHECKS, runRules, parseTerms, SECTIONS };
 })(globalThis.DP = globalThis.DP || {});

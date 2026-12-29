@@ -453,7 +453,7 @@ def carbon_shots(br, errors):
             pg.set_viewport_size({'width': vw, 'height': 900}); pg.wait_for_timeout(80); assert pg.evaluate('getComputedStyle(document.getElementById("menuBtn")).display') != 'none', (l, vw)
     print('Top-Navigation DE/FR/IT: ohne Überlauf von 1440 bis 1056 px, darunter Menü')
     ctx.close()
-# ---------- Kopfzeile: Etikett BETA (Schalter BETA in src/ui.js) und Rückmeldesymbol (ISSUE_URL), alle Sprachen, 1440 und 375 px ----------
+# ---------- Kopfzeile: Etikett BETA (Schalter BETA in src/ui/kern.js) und Rückmeldesymbol (ISSUE_URL), alle Sprachen, 1440 und 375 px ----------
 ISSUE_URL = 'https://github.com/SEM-SGG/lectora/issues/new/choose'
 HEAD = """(() => { const t = document.getElementById("betaTag"), f = document.getElementById("fbLink"), b = document.getElementById("brandBtn"), tn = document.querySelector(".topnav");
   const vis = (e) => !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0;

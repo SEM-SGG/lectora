@@ -70,7 +70,7 @@ ok('release_check.py --aktuell' in JC['umfang'] and EIGENE not in JC['umfang'], 
 # Umfang der Prüfungen (tools/ci_umfang.py): Nur sicher wirkungslose Dateien lassen die Browser-Tests weg
 from ci_umfang import umfang
 for dateien, want in ((['docs/pflege.md', 'README.md'], False), (['docs/bilder/pruefung.png', '.github/ISSUE_TEMPLATE/fehler.yml'], False), (['.github/workflows/release.yml'], False),
-                      (['docs/pflege.md', 'src/ui.js'], True), (['test/ui_test.py'], True), (['package-lock.json'], True), (['requirements.txt'], True), (['build.mjs'], True), (['tools/notices.mjs'], True),
+                      (['docs/pflege.md', 'src/ui/kern.js'], True), (['test/ui_test.py'], True), (['package-lock.json'], True), (['requirements.txt'], True), (['build.mjs'], True), (['tools/notices.mjs'], True),
                       (['.github/workflows/checks.yml'], True), (['.github/actions/einrichten/action.yml'], True), (['profile/sgg-weisung.json'], True), (['test/fixtures/weisung_de_clean.docx'], True),
                       (['neu.txt'], True), (['src/docs/x.md'], True), ([], True), (None, True)):
     ok(umfang('pull_request', dateien)[0] is want, f'Umfang: Pull Request mit {dateien} → Browser-Tests {"ja" if want else "nein"}')

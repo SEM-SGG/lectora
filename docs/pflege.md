@@ -78,11 +78,11 @@ Der Workflow «erlasse» startet von selbst am 3. jedes Monats (geplant um 04:23
 
 Während der Erprobung steht in der Kopfzeile von Lectora rechts neben dem Namen das Etikett «BETA» (französisch «BÊTA»). Rechts davon steht ein Käfersymbol: Es öffnet auf GitHub die Auswahl der Vorlagen für Issues («Fehler», «Regel meldet Fehlalarm», «Wunsch oder Änderungsvorschlag»). Ist die Erprobung abgeschlossen, entfernst du nur das Etikett. Das Käfersymbol bleibt, damit Nutzerinnen und Nutzer weiterhin Fehler und Wünsche melden können.
 
-Das Etikett hängt an einem einzigen Schalter: der Zeile `const BETA = true;` am Anfang von `src/ui.js`. Gib diesen Auftrag an einen KI-Agenten:
+Das Etikett hängt an einem einzigen Schalter: der Zeile `const BETA = true;` in `src/ui/kern.js`. Gib diesen Auftrag an einen KI-Agenten:
 
 ```text
 Im Repository SEM-SGG/lectora ist die Erprobung abgeschlossen. Entferne die BETA-Kennzeichnung nach AGENTS.md: Setze in
-src/ui.js den Schalter auf «const BETA = false;». Entferne den Hinweis auf die Erprobung und das Etikett aus
+src/ui/kern.js den Schalter auf «const BETA = false;». Entferne den Hinweis auf die Erprobung und das Etikett aus
 docs/dokumentation/index.html (DE, FR, IT, Abschnitt «Hilfe und Rückmeldung») und den Abschnitt «BETA-Kennzeichnung
 entfernen» aus docs/pflege.md. Das Käfersymbol und das Formular «Wunsch oder Änderungsvorschlag» bleiben. Ergänze
 CHANGELOG.md, führe alle Tests aus (npm test) und lege einen Pull Request gegen main an.
