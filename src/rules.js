@@ -222,7 +222,7 @@
       if (!hasTitle) F.push(mk('F01'));
     }
     if (run('F02')) {
-      const dates = L.findDates(headText).filter(d => d.form !== 'monthyear' || true);
+      const dates = L.findDates(headText);
       const tail = body.slice(-6).map(p => p.text).join('\n');
       if (!dates.length && !L.findDates(tail).length) F.push(mk('F02'));
     }

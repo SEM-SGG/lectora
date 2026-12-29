@@ -1,0 +1,43 @@
+# Gemeinsame Vorbereitung der Workflows checks und release: Node, Python, Systempakete, Pakete, Chromium für Playwright, alle vier
+# Ausgaben bauen. Voraussetzung: Das Repository ist ausgecheckt. Aktionen sind auf einen Commit festgelegt (Dependabot hält sie aktuell).
+name: Einrichten und bauen
+description: Node, Python, Systempakete, Pakete und Chromium einrichten, danach alle Ausgaben bauen
+
+inputs:
+  browser-cache:
+    description: 'Chromium aus dem Zwischenspeicher nehmen («true»). Der Workflow release lädt ihn immer neu («false»).'
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.13'
+        cache: pip
+    - name: Systempakete (LibreOffice, poppler-utils, qpdf)
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils qpdf
+    - name: Pakete installieren
+      shell: bash
+      run: |
+        npm ci
+        pip install -r requirements.txt
+    - name: Playwright-Browser aus dem Zwischenspeicher
+      if: inputs.browser-cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+    - name: Chromium für Playwright
+      shell: bash
+      run: python -m playwright install --with-deps chromium
+    - name: Alle Ausgaben bauen
+      shell: bash
+      run: npm run build

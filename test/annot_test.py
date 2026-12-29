@@ -188,10 +188,10 @@ def pptx_case(pg, name, author):
     except Exception as e: check(False, f'{name}: python-pptx: {e}')
     # LibreOffice: ohne Fehler nach PDF umwandeln; nach ODP: Anzahl Anmerkungen und Autoren
     tmp = tempfile.mkdtemp()
-    c = subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', tmp, out], capture_output=True, text=True, timeout=180)
+    c = subprocess.run(soffice(tmp) + ['--convert-to', 'pdf', '--outdir', tmp, out], capture_output=True, text=True, timeout=180)
     pdf = os.path.join(tmp, os.path.basename(out).replace('.pptx', '.pdf'))
     check(c.returncode == 0 and os.path.exists(pdf) and os.path.getsize(pdf) > 1000, f'{name}: LibreOffice wandelt ohne Fehler nach PDF um')
-    c = subprocess.run(['soffice', '--headless', '--convert-to', 'odp', '--outdir', tmp, out], capture_output=True, text=True, timeout=180)
+    c = subprocess.run(soffice(tmp) + ['--convert-to', 'odp', '--outdir', tmp, out], capture_output=True, text=True, timeout=180)
     odp = os.path.join(tmp, os.path.basename(out).replace('.pptx', '.odp'))
     content = zipfile.ZipFile(odp).read('content.xml').decode()
     n_ann = len(re.findall(r'<officeooo:annotation\b', content)); creators = re.findall(r'<officeooo:annotation\b.*?<dc:creator>([^<]*)</dc:creator>', content, re.S)

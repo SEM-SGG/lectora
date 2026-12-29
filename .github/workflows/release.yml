@@ -43,7 +43,7 @@ jobs:
   pruefen:
     name: Prüfen und bauen
     runs-on: ubuntu-24.04
-    # Alle Tests nacheinander, dazu Systempakete: an einem langsamen Tag braucht allein apt eine Viertelstunde
+    # Alle Tests, dazu Systempakete: an einem langsamen Tag braucht allein apt eine Viertelstunde
     timeout-minutes: 120
     permissions:
       contents: read
@@ -96,31 +96,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 tools/release_stand.py vorab --version "$V" --commit "$GITHUB_SHA" --ereignis "$GITHUB_EVENT_NAME" --versuch "$GITHUB_RUN_ATTEMPT"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Stand der Ausgaben = Datum des Commits
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - name: Einrichten und bauen
+        uses: ./.github/actions/einrichten
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: pip
-      - name: Systempakete (LibreOffice, poppler-utils, qpdf)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils qpdf
-      - name: Pakete installieren
-        run: |
-          npm ci
-          pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
-      - name: Bauen (Stand = Datum des Commits)
-        run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          export SOURCE_DATE_EPOCH
-          node build.mjs --local
-          node build.mjs
-          node build.mjs --offline
-          node build.mjs --offline --no-update-check
+          browser-cache: 'false'
       - name: Alle Tests
         run: python3 test/run.py --ohne-build
       - name: Dateien für die Veröffentlichung

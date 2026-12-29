@@ -2727,7 +2727,7 @@
       if (done) done();
     }, ms);
   }
-  const SLOW = 240, FAST = 110;
+  const SLOW = 240;
 
   /* --- Rückgängig: Stapel der Entscheide dieser Sitzung (Einzelentscheide, Bearbeitungen, Sammelentscheide) --- */
   const undoStack = [];

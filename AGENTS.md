@@ -39,7 +39,7 @@ Eine einzelne HTML-Seite, die Verwaltungsdokumente (Word, PDF, PowerPoint) auf D
 
 Dependabot schlägt Updates für GitHub Actions (`Aktionen:`), Python-Werkzeuge der Tests (`pip:`) und npm-Pakete (`npm:`) vor. So geht die Fachperson damit um (ausführlich in [docs/pflege.md](docs/pflege.md#pull-requests-von-dependabot)):
 
-- **Updates von GitHub Actions und von Werkzeugen für Tests** führt die Fachperson zusammen, wenn alle Prüfungen grün sind.
+- **Updates von GitHub Actions und von Werkzeugen für Tests** führt die Fachperson zusammen, wenn «Prüfungen bestanden» grün ist. Zusammengehörige Updates kommen als ein Pull Request (`groups` in `.github/dependabot.yml`).
 - **Updates der eingebetteten Bibliotheken** (JSZip, PDF.js, pdf-lib) scheitern absichtlich, bis Prüfsumme (SHA-512) und Adresse auf cdnjs in `build.mjs` stehen. Die Fachperson beauftragt damit einen Agenten (kopierbarer Auftrag in `docs/pflege.md`); der Agent trägt Wert und Adresse ein, führt `node tools/notices.mjs --write` und alle Tests aus und legt einen eigenen Pull Request an.
 - **Hauptversionen, die einen Umbau verlangen**, schliesst Dependabot selbst, sobald die Fachperson `@dependabot ignore this major version` kommentiert. Für `pdfjs-dist` steht eine begründete `ignore`-Regel in `.github/dependabot.yml`; wer den Umbau auf ES-Module beauftragt bekommt, entfernt sie.
 
@@ -66,8 +66,9 @@ python -m playwright install chromium    # Browser für Tests
 python3 tools/norm.py                    # nach jedem Schreiben in src/
 npm run build                            # alle Ausgaben
 python3 test/run.py schnell              # Tests ohne Browser (Sekunden)
-npm test                                 # alle Tests nacheinander (rund 20 Minuten)
+npm test                                 # alle Tests (rund 6 Minuten mit vier Kernen)
 python3 test/run.py ui_test.py           # ein Test
+npm run lint                             # ESLint: unbekannte Namen, toter Code, unsichtbare Zeichen
 python3 tools/hygiene.py                 # nichts Internes im Repository (Dateien)
 python3 tools/hygiene.py --commits       # nichts Internes in Commits (Autor, Adresse, Nachricht)
 python3 tools/doku_check.py              # Kennzahlen der Produktdokumentation (nach dem Build)

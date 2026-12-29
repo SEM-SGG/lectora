@@ -60,6 +60,11 @@ def mock_version(ctx, version=None, body=None, status=200):
     ctx.route(VERSION_URL, handle)
     return seen
 
+def soffice(profil):
+    """Anfang eines Aufrufs von LibreOffice (LECTORA_SOFFICE wählt ein anderes Programm) mit eigenem Benutzerprofil im Ordner profil:
+    Zwei Aufrufe mit demselben Profil stören sich, wenn Tests gleichzeitig laufen."""
+    return [os.environ.get('LECTORA_SOFFICE', 'soffice'), '-env:UserInstallation=file://' + os.path.join(os.path.abspath(profil), 'lo-profil'), '--headless', '--norestore']
+
 def b64(name): return base64.b64encode(open(os.path.join(FX, name), 'rb').read()).decode()
 if __name__ == '__main__':
     serve('engine')

@@ -295,7 +295,7 @@ with sync_playwright() as pw:
     # ===== 7. PDF/A =====
     print('\n== 7. PDF/A')
     pa = tmpf('pdfa.pdf')
-    r = subprocess.run([os.environ.get('LECTORA_SOFFICE', 'soffice'), '--headless', '--convert-to', 'pdf:writer_pdf_Export:{"SelectPdfVersion":{"type":"long","value":"2"}}', '--outdir', TMP, os.path.join(FX, 'weisung_de_flawed.docx')], capture_output=True, timeout=180)
+    r = subprocess.run(soffice(TMP) + ['--convert-to', 'pdf:writer_pdf_Export:{"SelectPdfVersion":{"type":"long","value":"2"}}', '--outdir', TMP, os.path.join(FX, 'weisung_de_flawed.docx')], capture_output=True, timeout=180)
     src_pdf = tmpf('weisung_de_flawed.pdf')
     if os.path.exists(src_pdf):
         shutil.move(src_pdf, pa)

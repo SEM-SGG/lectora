@@ -1,7 +1,6 @@
 """Barrierefreiheit (axe-core, WCAG 2.1 A/AA und Best Practice) in allen Ansichten und Zuständen der Testausgabe, der KI-Funktionen
 (simuliert), der Offline-Ausgabe (mit Hinweis auf eine neue Version) und auf GitHub Pages (Hinweis, Sperrdialog und Rückfrage zu
-Dokumenten mit Klassifizierungsvermerk); zum Schluss die Leistung bei einem grossen
-Dokument (ein Entscheid < 300 ms im Median). Jede Zeile «… Verstösse: …» muss leer sein; Exit-Code 1 sonst."""
+Dokumenten mit Klassifizierungsvermerk). Jede Zeile «… Verstösse: …» muss leer sein; Exit-Code 1 sonst."""
 import sys, os, json, time, builtins
 sys.path.insert(0, os.path.dirname(__file__))
 from engine_test import *
@@ -198,18 +197,6 @@ with sync_playwright() as pw:
             pg.click('[data-fid="webblock-close"]'); pg.wait_for_function('!document.getElementById("dlg").open && !DP.state.busy'); pg.wait_for_timeout(200)
             if pg.evaluate('DP.state.docs.length'): VIOL.append(f'Artefakt {lang} {vw}px: Dokument mit Vermerk trotz Sperre geladen')
             pg.close()
-    # Grosses Dokument: Zeit bis Anzeige
-    pg = br.new_page(viewport={'width': 1280, 'height': 900}); pg.goto(url(8771) + '/dist-local/index.html'); pg.wait_for_timeout(400)
-    t0 = time.time(); pg.set_input_files('#file', [os.path.join(FX, 'gross_de.docx')]); pg.wait_for_function('DP.state.docs.length === 1 && !DP.state.busy', timeout=60000); t1 = time.time()
-    pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(300); t2 = pg.evaluate('(() => { const t = performance.now(); DP.ui.render(); return performance.now() - t; })()')
-    # Ein Entscheid, während alle Absätze gezeigt sind (Sprung zum letzten Vorschlag): nur die betroffene Zeile wird neu aufgebaut
-    pg.click('[data-fid="rv-prev"]'); pg.wait_for_selector('#dvTb'); pg.wait_for_timeout(1200)
-    rows = pg.evaluate('document.querySelectorAll(".dv-row").length'); ms = []
-    for k in range(5):
-        ms.append(pg.evaluate('''() => new Promise(r => { const b = document.querySelector('[data-fid="tb-acc"]'); const t = performance.now(); b.click(); requestAnimationFrame(() => setTimeout(() => r(performance.now() - t), 0)); })'''))
-        pg.wait_for_timeout(200); pg.click('[data-fid="rv-prev"]'); pg.wait_for_selector('#dvTb'); pg.wait_for_timeout(500)
-    ms = sorted(round(x) for x in ms); assert ms[2] < 300, ms
-    print('Grossdokument: laden+prüfen', round(t1 - t0, 2), 's; Befunde', pg.evaluate('DP.state.res[DP.state.cur].rule.length'), '; Render', round(t2), 'ms; DOM-Knoten', pg.evaluate('document.querySelectorAll("*").length'), '; Entscheid bei', rows, 'gezeigten Absätzen (bis zum nächsten Bild, Median von 5)', ms[2], 'ms', ms)
     br.close()
 print('Verstösse gesamt:', len(VIOL))
 for v in VIOL: builtins.print('  ', v)

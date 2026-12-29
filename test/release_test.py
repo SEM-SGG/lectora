@@ -45,20 +45,41 @@ def timeout(job):
 
 WF = os.path.join(ROOT, '.github', 'workflows')
 wf = {f: open(os.path.join(WF, f), encoding='utf-8').read() for f in sorted(os.listdir(WF)) if f.endswith('.yml')}
-for f, s in wf.items():
-    uses = re.findall(r'uses:\s*(\S+)(.*)', s)
+# Gemeinsame Vorbereitung (eigene Aktion): dieselbe Regel für festgelegte Aktionen, von checks und release verwendet
+EIGENE = './.github/actions/einrichten'
+einr = open(os.path.join(ROOT, EIGENE, 'action.yml'), encoding='utf-8').read()
+for f, s in {**wf, 'einrichten/action.yml': einr}.items():
+    uses = [(u, c) for u, c in re.findall(r'uses:\s*(\S+)(.*)', s) if u != EIGENE]
     bad = [u for u, c in uses if not re.fullmatch(r'[\w.-]+/[\w.-]+@[0-9a-f]{40}', u) or not re.search(r'#\s*v\d', c)]
     ok(uses and not bad, f'{f}: {len(uses)} Aktionen per Commit festgelegt, Version im Kommentar {bad[:2]}')
+    if s is einr: continue
     ok(re.search(r'^permissions:\s*(\{\}|\n\s+contents: read)', s, re.M) is not None, f'{f}: Rechte oben minimal')
     ok('pull_request_target' not in s, f'{f}: kein pull_request_target')
     # Keine Ereignisdaten direkt in Shell-Befehlen (Titel, Zweig, Eingaben nur über env); Blöcke und einzeilige run:
     runs = '\n'.join(run_blocks(s))
     ok(runs.strip() and not re.search(r'\$\{\{\s*(?:github\.event|inputs|github\.head_ref)', runs), f'{f}: keine Ereignisdaten in run-Blöcken')
 c = wf['checks.yml']
-ok(re.search(r'push:\n\s+branches:', c) is not None, 'checks: nur Zweige (ein Tag startet release, nicht checks)')
-ok('hygiene.py --commits' in c and 'fetch-depth: 0' in c, 'checks: Hygiene der Commits mit ganzer Geschichte')
-ok(timeout(jobs(c)['logik-und-export']) >= 60, 'checks: Zeitlimit des ersten Auftrags lässt Raum für langsame Systempakete (mindestens 60 Minuten)')
-ok(c.index('release_check.py --aktuell') < c.index('- name: Systempakete') and c.index('release_check.py --aktuell') < c.index('setup-node'), 'checks: Versionsnummern zuerst geprüft, vor den Installationen (rasche, verständliche Meldung)')
+ok(re.search(r'push:\n\s+branches: \[main\]\n\s+pull_request:', c) is not None, 'checks: Push nur auf main (ein Tag startet release; ein Zweig mit Pull Request läuft nicht doppelt)')
+JC = jobs(c)
+ok(c.count('uses: ' + EIGENE) == 2 and wf['release.yml'].count('uses: ' + EIGENE) == 1 and not any('apt-get' in s for s in wf.values()), 'Einrichten nur an einer Stelle, von checks (zweimal) und release verwendet')
+ok('needs: [umfang, logik-und-export, oberflaeche]' in JC['bestanden'] and 'if: always()' in JC['bestanden'] and 'name: Prüfungen bestanden' in JC['bestanden'], 'checks: Sammelprüfung «Prüfungen bestanden» läuft immer und wartet auf alle')
+ok("if: needs.umfang.outputs.oberflaeche == 'ja'" in JC['oberflaeche'] and '\n    if:' not in JC['logik-und-export'], 'checks: nur die Browser-Tests hängen vom Umfang ab')
+ok('run.py --ohne-build schnell' in JC['logik-und-export'] and 'fetch-depth: 0' in c, 'checks: Hygiene der Commits mit ganzer Geschichte')
+ok(timeout(JC['logik-und-export']) >= 60, 'checks: Zeitlimit des ersten Auftrags lässt Raum für langsame Systempakete (mindestens 60 Minuten)')
+ok('release_check.py --aktuell' in JC['umfang'] and EIGENE not in JC['umfang'], 'checks: Versionsnummern zuerst geprüft, vor den Installationen (rasche, verständliche Meldung)')
+# Umfang der Prüfungen (tools/ci_umfang.py): Nur sicher wirkungslose Dateien lassen die Browser-Tests weg
+from ci_umfang import umfang
+for dateien, want in ((['docs/pflege.md', 'README.md'], False), (['docs/bilder/pruefung.png', '.github/ISSUE_TEMPLATE/fehler.yml'], False), (['.github/workflows/release.yml'], False),
+                      (['docs/pflege.md', 'src/ui.js'], True), (['test/ui_test.py'], True), (['package-lock.json'], True), (['requirements.txt'], True), (['build.mjs'], True), (['tools/notices.mjs'], True),
+                      (['.github/workflows/checks.yml'], True), (['.github/actions/einrichten/action.yml'], True), (['profile/sgg-weisung.json'], True), (['test/fixtures/weisung_de_clean.docx'], True),
+                      (['neu.txt'], True), (['src/docs/x.md'], True), ([], True), (None, True)):
+    ok(umfang('pull_request', dateien)[0] is want, f'Umfang: Pull Request mit {dateien} → Browser-Tests {"ja" if want else "nein"}')
+ok(umfang('push', None)[0] is False and umfang('workflow_dispatch', None)[0] is True, 'Umfang: Push auf main ohne, Start von Hand mit Browser-Tests')
+sammel = run_blocks(JC['bestanden'])[0]
+def sammelpruefung(u, noetig, l, o): return subprocess.run(['bash', '-e', '-c', sammel], env={'PATH': os.environ.get('PATH', ''), 'UMFANG': u, 'BROWSER_NOETIG': noetig, 'LOGIK': l, 'OBERFLAECHE': o}, capture_output=True).returncode
+for args, want in ((('success', 'ja', 'success', 'success'), 0), (('success', 'nein', 'success', 'skipped'), 0), (('success', 'ja', 'success', 'skipped'), 1), (('success', 'ja', 'success', 'failure'), 1),
+                   (('success', 'ja', 'failure', 'success'), 1), (('success', 'ja', 'cancelled', 'success'), 1), (('failure', '', 'success', 'skipped'), 1), (('success', 'ja', 'success', 'cancelled'), 1), (('success', '', 'success', 'skipped'), 1)):
+    ok(sammelpruefung(*args) == want, f'Sammelprüfung {args} → {"bestanden" if want == 0 else "gescheitert"}')
 r = wf['release.yml']
 J = jobs(r)
 P, R, G = J.get('pruefen', ''), J.get('release', ''), J.get('pages', '')
@@ -78,7 +99,7 @@ first = step(P, 'Auslöser und Version')
 ok(first and P.index('- name: Auslöser und Version') < P.index('actions/checkout'), 'release: Eingabe und Auslöser geprüft, bevor etwas ausgecheckt wird')
 ok('[ "$GITHUB_REF" != refs/heads/main ]' in first and 'exit 1' in first and 'im Menü «Branch» den Zweig main' in first, 'release: von Hand nur von main, sonst Abbruch mit Anleitung')
 ok(r'[[ "$V" =~ ^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$ ]]' in first and 'grep' not in first, 'release: Version mit strengem Muster (bash [[ =~ ]], ganze Eingabe), gleich wie tools/release_check.py')
-ok('release_check.py --version "$V"' in P and 'release_stand.py vorab' in P and P.index('release_stand.py vorab') < P.index('setup-node') and P.index('release_check.py') < P.index('setup-node'), 'release: Versionen, Tag und Release geprüft, bevor gebaut und getestet wird')
+ok('release_check.py --version "$V"' in P and 'release_stand.py vorab' in P and P.index('release_stand.py vorab') < P.index(EIGENE) and P.index('release_check.py') < P.index(EIGENE), 'release: Versionen, Tag und Release geprüft, bevor gebaut und getestet wird')
 ok(all(step(P, n) and '\n        if:' not in step(P, n) for n in ('Auslöser und Version', 'Der Commit liegt auf main', 'Versionen stimmen überein', 'Tag und Release dieser Version')), 'release: Prüfschritte laufen immer (kein if:)')
 ok('--ereignis "$GITHUB_EVENT_NAME"' in P and '--versuch "$GITHUB_RUN_ATTEMPT"' in P, 'release: Prüfung kennt Weg (von Hand / Tag) und Versuch (Wiederholung)')
 tagstep = step(R, 'Tag auf den geprüften Commit')

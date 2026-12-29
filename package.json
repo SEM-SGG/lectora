@@ -4,8 +4,13 @@
   "private": true,
   "description": "Lectora: Prüfung von Verwaltungsdokumenten (Word, PDF, PowerPoint) in Deutsch, Französisch und Italienisch, im Browser",
   "type": "module",
-  "repository": { "type": "git", "url": "https://github.com/SEM-SGG/lectora.git" },
-  "engines": { "node": ">=20" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SEM-SGG/lectora.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node build.mjs --local && node build.mjs && node build.mjs --offline && node build.mjs --offline --no-update-check",
     "build:artefakt": "node build.mjs",
@@ -19,6 +24,7 @@
     "test:browser": "python3 test/run.py browser",
     "test:offline": "python3 test/run.py offline",
     "test:netz": "python3 test/run.py netz",
+    "lint": "eslint .",
     "hygiene": "python3 tools/hygiene.py",
     "erlasse": "python3 tools/erlasse_abgleich.py",
     "norm": "python3 tools/norm.py"
@@ -28,6 +34,7 @@
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@fontsource/ibm-plex-serif": "5.3.0",
     "axe-core": "4.14.1",
+    "eslint": "10.17.0",
     "jszip": "3.10.2",
     "lucide-static": "1.82.0",
     "pdf-lib": "1.17.1",

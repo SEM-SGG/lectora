@@ -60,12 +60,15 @@ FOCUS = r'''() => {
   return r < 3 ? 'Fokus ' + r.toFixed(2) + ':1 ' + (el.getAttribute('data-fid') || el.id || el.tagName) : '';
 }'''
 
-def main():
+def main(teil=None):
+    """teil: 'breit' (1440 und 1056 px), 'schmal' (840 und 375 px) oder nichts (alle Breiten)."""
+    breiten = {'breit': (1440, 1056), 'schmal': (840, 375)}.get(teil, (1440, 1056, 840, 375))
     serve(8772)
     total = []
     with sync_playwright() as pw:
         br = launch(pw)
         for w, h in ((1440, 900), (1056, 900), (840, 900), (375, 812)):
+            if w not in breiten: continue
             # Kontraste der ruhenden Darstellung: ohne Bewegung (beim Hochzählen ist der Endwert im DOM für einen Moment unsichtbar)
             pg = br.new_page(viewport={'width': w, 'height': h}, locale='de-CH', reduced_motion='reduce'); pg.add_init_script(MOCK)
             pg.goto(url(8772) + '/dist-local/index.html'); pg.wait_for_timeout(500)
@@ -160,6 +163,7 @@ def main():
         off = [OFFLINE_FILE] if os.path.exists(OFFLINE_FILE) else []
         if not off: total.append('Offline-Ausgabe fehlt (node build.mjs --offline)')
         for w, h in ((1440, 900), (375, 812)) if off else ():
+            if w not in breiten: continue
             pg = br.new_page(viewport={'width': w, 'height': h}, locale='de-CH', reduced_motion='reduce'); mock_version(pg); pg.goto('file://' + off[-1]); pg.wait_for_timeout(500)
             def check(name):
                 res = pg.evaluate(JS); total.extend(f'{w} offline {name}: {x}' for x in res)
@@ -233,4 +237,4 @@ def main():
     print('Kontrast: gesamt', len(total), 'Unterschreitungen')
     return 1 if total else 0
 
-if __name__ == '__main__': sys.exit(main())
+if __name__ == '__main__': sys.exit(main(*sys.argv[1:2]))

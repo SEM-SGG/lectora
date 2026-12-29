@@ -104,7 +104,7 @@ const UPDATE_CHECK = OFFLINE && !NO_UPDATE;
 const VERSION_URL = 'https://sem-sgg.github.io/lectora/version.json';
 
 /* ---------- Zusammensetzen ---------- */
-const esc = (s) => s.replace(/ /g, '\\u00a0').replace(/ /g, '\\u202f').replace(/‑/g, '\\u2011').replace(/­/g, '\\u00ad');
+const esc = (s) => s.replace(/[\u00a0\u202f\u2011\u00ad]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const MODULES = ['lang', 'erlasse', 'modal', 'i18n', 'parse', 'rules', 'align', 'recheck', 'profile', 'docx-export', 'annot-export', 'ai', 'duties'].concat(UPDATE_CHECK ? ['update'] : [], ['ui']);
 if (UPDATE_CHECK && !rd('src/update.js').includes("'" + VERSION_URL + "'")) throw new Error('src/update.js: Adresse der Versionsabfrage weicht von build.mjs ab');
 const js = MODULES.map(n => `/* === ${n}.js === */\n` + esc(rd(`src/${n}.js`))).join('\n').replace(/<\/script/gi, '<\\/script');

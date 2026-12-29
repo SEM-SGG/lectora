@@ -10,7 +10,7 @@ Eine Veröffentlichung (englisch «Release») macht eine neue Version von Lector
 - als Webseite unter `https://sem-sgg.github.io/lectora/`, zusammen mit der Produktdokumentation unter `https://sem-sgg.github.io/lectora/dokumentation.html`,
 - als Hinweis «Neue Version … verfügbar» in allen älteren Kopien, die jemand mit Internet öffnet.
 
-Das meiste erledigt GitHub selbst. Es prüft die Version, baut die Datei, testet alles noch einmal und veröffentlicht erst dann. Das dauert jedes Mal etwa eine halbe bis eine ganze Stunde.
+Das meiste erledigt GitHub selbst. Es prüft die Version, baut die Datei, testet alles noch einmal und veröffentlicht erst dann. Das dauert jedes Mal etwa eine Viertel- bis eine halbe Stunde.
 
 Du tust drei Dinge:
 
@@ -159,11 +159,11 @@ Im Beispiel wird aus Version 2.0.0 die Version 2.0.1, veröffentlicht am 1. Deze
 
 ## Schritt 2: Prüfungen abwarten und zusammenführen
 
-Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa eine halbe bis eine Stunde.
+Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa 10 bis 20 Minuten.
 
 1. Öffne den Pull Request.
-2. Sieh unten auf der Seite nach. Dort stehen die Prüfungen «Logik, Export, Hygiene» und «Oberfläche, Barrierefreiheit, Offline-Ausgabe».
-3. Warte, bis beide einen grünen Haken haben.
+2. Sieh unten auf der Seite nach. Dort steht die Prüfung «Prüfungen bestanden»; sie fasst alle anderen zusammen.
+3. Warte, bis sie einen grünen Haken hat.
 4. Bitte eine zweite Person mit Schreibrecht, den Pull Request freizugeben. Sie öffnet ihn, prüft die drei Dateien und gibt ihn frei.
 5. Klicke unten auf **Merge pull request** und dann auf **Confirm merge**.
 6. Klicke danach auf **Delete branch**¹. Der Zweig wird nicht mehr gebraucht.
@@ -199,7 +199,7 @@ Jede Korrektur machst du wie in Schritt 1b: Zweig `version-2.0.1` wählen, Datei
 
 Nach einigen Sekunden erscheint oben in der Liste ein neuer Lauf. Lädt die Seite nicht von selbst neu, lade sie neu. Klicke auf den Lauf. Er hat drei Teile, die nacheinander laufen:
 
-1. **Prüfen und bauen** (der längste Teil, etwa eine halbe bis eine Stunde),
+1. **Prüfen und bauen** (der längste Teil, etwa 10 bis 20 Minuten),
 2. **GitHub Release** (eine Minute),
 3. **GitHub Pages** (wenige Minuten).
 
@@ -248,7 +248,7 @@ Für alle, die den Ablauf kennen:
 - [ ] 2. `package.json` bearbeiten, Nummer ändern, neuer Zweig `version-X.Y.Z`, **Create pull request**.
 - [ ] 3. Im Zweig `version-X.Y.Z`: `version.json` (Nummer, Datum, Hinweis de/fr/it, ohne Adressen).
 - [ ] 4. Im Zweig `version-X.Y.Z`: `CHANGELOG.md`, neuer Abschnitt zuoberst `## X.Y.Z – JJJJ-MM-TT`, gleiches Datum.
-- [ ] 5. Im Pull Request: genau drei Dateien geändert; beide Prüfungen grün.
+- [ ] 5. Im Pull Request: genau drei Dateien geändert; «Prüfungen bestanden» grün.
 - [ ] 6. Freigabe durch eine zweite Person; **Merge pull request** → **Confirm merge**.
 - [ ] 7. **Actions** → **release** → **Run workflow** → **Branch**: `main` → Version `X.Y.Z` → **Run workflow**.
 - [ ] 8. Lauf: drei grüne Haken (Prüfen und bauen, GitHub Release, GitHub Pages).
@@ -346,7 +346,7 @@ Für alle, die mit git arbeiten. Der Ablauf ist derselbe; statt des Knopfs start
    ```sh
    python3 tools/release_check.py --aktuell
    ```
-   Die ganzen Tests (`npm test`, rund 20 Minuten, braucht LibreOffice, poppler-utils und qpdf) laufen im Pull Request ohnehin.
+   Die ganzen Tests (`npm test`, rund 6 Minuten, braucht LibreOffice, poppler-utils und qpdf) laufen im Pull Request ohnehin.
 2. Öffne einen Pull Request und führe ihn zusammen, wenn `checks` grün ist.
 3. Setze den Tag auf den zusammengeführten Stand und schiebe ihn:
    ```sh
