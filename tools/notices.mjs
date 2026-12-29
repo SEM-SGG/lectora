@@ -25,13 +25,13 @@ function jszipMit() {
   if (a < 0 || b < 0) throw new Error('JSZip: MIT-Abschnitt in LICENSE.markdown nicht gefunden');
   return t.slice(0, a).trim() + '\n\n' + t.slice(a, b).replace(/=+\n/g, '').trim();
 }
-/** Lizenz der Schriften: Copyright-Zeile der Familie (die Datei listet jeden Schnitt) und der unveränderte Text der OFL. */
+/** Lizenz der Schriften: unveränderter Text. Die erste Zeile (Copyright von IBM, geschützter Name) und die OFL 1.1 müssen stimmen; eine
+    andere Form bricht den Build ab, damit jemand die Lizenz ansieht, bevor die Schrift verteilt wird. */
 function ofl(pkgName) {
   const t = text(pkgName + '/LICENSE');
-  const nl = t.indexOf('\n');
-  const first = t.slice(0, nl), m = /^Copyright \d{4} IBM Corp\. All rights reserved\./.exec(first);
-  if (!m) throw new Error(pkgName + ': unerwartete erste Zeile der Lizenz');
-  return m[0] + '\n' + t.slice(nl).trim();
+  if (!/^Copyright © \d{4} IBM Corp\. with Reserved Font Name "Plex"\n/.test(t)) throw new Error(pkgName + ': unerwartete erste Zeile der Lizenz');
+  if (!/SIL OPEN FONT LICENSE Version 1\.1/.test(t)) throw new Error(pkgName + ': Text der SIL Open Font License 1.1 nicht gefunden');
+  return t.replace(/[ \t]+$/gm, '');
 }
 
 /** Komponenten in der verteilten Datei. where: wo sie in den Ausgaben stecken. */
