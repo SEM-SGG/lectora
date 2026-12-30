@@ -53,7 +53,7 @@ Fedlex ist eine fremde Quelle. Liefert sie unplausible Werte (Abkürzung fehlt, 
 So gehst du mit dem Pull Request um:
 
 1. Lies den Bericht. Prüfe jede Zeile auf Fedlex (Link in `design/erlasse-quellen.csv`).
-2. Starte die Prüfungen: Ein Pull Request des Workflows startet `checks` nicht von selbst. Schliesse ihn und öffne ihn wieder («Close», dann «Reopen»).
+2. Starte die Prüfungen: Ein Pull Request des Workflows startet `checks` nicht von selbst. Klicke auf **Close pull request** und danach auf **Reopen pull request**. Ohne «Prüfungen bestanden» lässt GitHub ihn nicht zusammenführen.
 3. Fälle «von Hand prüfen» (nicht mehr in Kraft ohne Nachfolger, abgeleitete Titel): Entscheide, ob der Eintrag bleibt, angepasst oder gestrichen wird. Bearbeite `src/erlasse.js` und `design/erlasse-quellen.csv` im selben Zweig.
 4. Führe den Pull Request zusammen, wenn alles grün ist. Die Änderung erscheint mit der nächsten Version.
 

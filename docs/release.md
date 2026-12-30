@@ -24,7 +24,7 @@ Danach siehst du nach, ob alles angekommen ist. Zum Schluss aktualisierst du die
 
 - Du hast ein Konto bei GitHub und Schreibrecht im Repository `SEM-SGG/lectora`.
 - Eine Person mit der Rolle «Admin» hat die Einstellungen aus [repo-einstellungen.md](repo-einstellungen.md) einmal gesetzt. Wenn nicht, scheitert der letzte Teil der Veröffentlichung (siehe [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)).
-- Für das Zusammenführen braucht es eine zweite Person, die den Pull Request freigibt.
+- Arbeitet eine zweite Person mit, gibt sie den Pull Request vor dem Zusammenführen frei. Pflegst du Lectora allein, entfällt das ([repo-einstellungen.md](repo-einstellungen.md#freigabe-durch-eine-zweite-person)).
 
 Knöpfe, Reiter, Menüs und Felder von GitHub stehen in **Fettschrift**, mit dem englischen Wort, das auf dem Bildschirm steht. Bezeichnungen mit ¹ stehen nicht in der Hilfe von GitHub; auf dem Bildschirm können sie leicht anders lauten.
 
@@ -36,7 +36,7 @@ Knöpfe, Reiter, Menüs und Felder von GitHub stehen in **Fettschrift**, mit dem
 | Commit | Eine gespeicherte Änderung an einer oder mehreren Dateien, mit einem kurzen Satz dazu. |
 | Branch (Zweig) | Eine eigene Arbeitskopie des Repositorys. Was du dort änderst, wirkt nicht sofort für alle. |
 | `main` | Der Hauptzweig. Nur was hier steht, wird veröffentlicht. |
-| Pull Request | Ein Antrag, die Änderungen eines Zweigs in `main` zu übernehmen. GitHub prüft sie, eine zweite Person gibt sie frei. |
+| Pull Request | Ein Antrag, die Änderungen eines Zweigs in `main` zu übernehmen. GitHub prüft sie; arbeitet eine zweite Person mit, gibt diese sie frei. |
 | Workflow, Actions | Ein Ablauf, den GitHub selbst ausführt. Alle Abläufe findest du im Bereich **Actions**. Jede Ausführung heisst Lauf. |
 | Prüfungen | Automatische Tests, die GitHub bei jedem Pull Request ausführt (Workflow `checks`). |
 | Tag | Ein fester Name für einen bestimmten Stand, zum Beispiel `v2.0.1`. Der Workflow setzt ihn selbst. |
@@ -164,7 +164,7 @@ Nach jeder Änderung prüft GitHub den Pull Request von Neuem. Das dauert etwa 1
 1. Öffne den Pull Request.
 2. Sieh unten auf der Seite nach. Dort steht die Prüfung «Prüfungen bestanden»; sie fasst alle anderen zusammen.
 3. Warte, bis sie einen grünen Haken hat.
-4. Bitte eine zweite Person mit Schreibrecht, den Pull Request freizugeben. Sie öffnet ihn, prüft die drei Dateien und gibt ihn frei.
+4. Sieh dir im Reiter **Files changed** die drei Dateien noch einmal an. Arbeitet eine zweite Person mit, prüft sie die Dateien und gibt den Pull Request frei.
 5. Klicke unten auf **Merge pull request** und dann auf **Confirm merge**.
 6. Klicke danach auf **Delete branch**¹. Der Zweig wird nicht mehr gebraucht.
 
@@ -249,7 +249,7 @@ Für alle, die den Ablauf kennen:
 - [ ] 3. Im Zweig `version-X.Y.Z`: `version.json` (Nummer, Datum, Hinweis de/fr/it, ohne Adressen).
 - [ ] 4. Im Zweig `version-X.Y.Z`: `CHANGELOG.md`, neuer Abschnitt zuoberst `## X.Y.Z – JJJJ-MM-TT`, gleiches Datum.
 - [ ] 5. Im Pull Request: genau drei Dateien geändert; «Prüfungen bestanden» grün.
-- [ ] 6. Freigabe durch eine zweite Person; **Merge pull request** → **Confirm merge**.
+- [ ] 6. Dateien angesehen (mit zwei Personen: Freigabe erhalten); **Merge pull request** → **Confirm merge**.
 - [ ] 7. **Actions** → **release** → **Run workflow** → **Branch**: `main` → Version `X.Y.Z` → **Run workflow**.
 - [ ] 8. Lauf: drei grüne Haken (Prüfen und bauen, GitHub Release, GitHub Pages).
 - [ ] 9. Release mit drei Dateien; Webseite und `version.json` zeigen die neue Nummer; eine alte Kopie zeigt den Hinweis.
