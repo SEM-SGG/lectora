@@ -8,6 +8,7 @@ Was regelmässig anfällt:
 | --- | --- | --- |
 | Pull Requests von Dependabot prüfen | etwa monatlich | [unten](#pull-requests-von-dependabot) |
 | Pull Request für den Abgleich der Erlasstabelle prüfen | monatlich, wenn Fedlex etwas geändert hat | [erlasstabelle.md](erlasstabelle.md#automatisch-jeden-monat) und [unten](#zeitgesteuerter-lauf-übergabe-verspätung-start-von-hand) |
+| Sicherheitsmeldungen von Dependabot ansehen | sobald eine erscheint | [unten](#sicherheitsmeldungen-von-dependabot) |
 | Neue Version veröffentlichen | nach Bedarf | [release.md](release.md) |
 | Artefakt auf claude.ai aktualisieren | nach jeder Version | [artefakt-erstellen.md](artefakt-erstellen.md) |
 | Übergabe an eine Nachfolge | einmal | [unten](#zeitgesteuerter-lauf-übergabe-verspätung-start-von-hand), dazu [repo-einstellungen.md](repo-einstellungen.md) |
@@ -29,11 +30,15 @@ Du findest diese Anträge im Reiter **Pull requests**; als Autor steht dort «de
 
 GitHub prüft jeden Pull Request automatisch mit denselben Tests wie jede andere Änderung. Öffne den Pull Request und sieh ganz unten auf der Seite nach: Dort steht «Prüfungen bestanden»; diese Prüfung fasst alle anderen zusammen. Warte, bis sie abgeschlossen ist (etwa 10 bis 20 Minuten). Du siehst dann daneben einen grünen Haken (bestanden) oder ein rotes Kreuz (gescheitert). Ändert ein Pull Request nur Dokumentation, überspringt GitHub die lange Prüfung der Oberfläche («Skipped»); das ist in Ordnung.
 
+**Freigabe:** Pflegst du Lectora allein, führst du selbst zusammen. Sobald eine zweite Person mitarbeitet, gibt sie jeden Pull Request vorher frei ([repo-einstellungen.md](repo-einstellungen.md#freigabe-durch-eine-zweite-person)).
+
+**«This branch is out-of-date with the base branch»:** Inzwischen kam etwas anderes auf `main`. Klicke auf **Update branch** und warte die Prüfungen noch einmal ab. Bei Pull Requests von Dependabot kannst du stattdessen `@dependabot rebase` kommentieren. Sind mehrere Pull Requests offen, führe einen nach dem anderen zusammen.
+
 So entscheidest du:
 
 | Fall | Was du tust |
 | --- | --- |
-| **Aktionen** oder **Werkzeuge für Tests** (`pip:`, `npm: … werkzeuge`), «Prüfungen bestanden» grün | Zusammenführen: Bitte eine zweite Person, den Pull Request freizugeben. Klicke danach auf **Merge pull request** und dann auf **Confirm merge**. Oben erscheint **Merged** in Violett. |
+| **Aktionen** oder **Werkzeuge für Tests** (`pip:`, `npm: … werkzeuge`), «Prüfungen bestanden» grün | Zusammenführen: Klicke auf **Merge pull request** und dann auf **Confirm merge**. Oben erscheint **Merged** in Violett. |
 | **Eingebettete Bibliothek** (`jszip`, `pdfjs-dist`, `pdf-lib`), Prüfungen rot | Das ist Absicht: Lectora vergleicht jede eingebettete Bibliothek mit einer festen Prüfsumme (SHA-512) in `build.mjs`. Die Artefakt-Ausgabe lädt diese Bibliotheken zudem vom externen Server cdnjs und prüft dieselbe Summe (Integritätsprüfung). Gib den Auftrag unten an einen KI-Agenten. |
 | **Ein anderer Pull Request von Dependabot mit roter Prüfung** (zum Beispiel Schriften, Icons, eine Aktion) | Gib denselben Auftrag an einen KI-Agenten. |
 | **Hauptversion, die einen Umbau verlangt** (die erste Zahl der Version steigt, zum Beispiel `pdfjs-dist` 3 → 6), und niemand hat den Umbau beauftragt | Nicht zusammenführen. Schreibe unten im Kommentarfeld `@dependabot ignore this major version` und klicke **Comment**. Dependabot schliesst den Pull Request daraufhin selbst (oben erscheint **Closed**) und schlägt diese Hauptversion nicht mehr vor. Für `pdfjs-dist` steht diese Regel schon in `.github/dependabot.yml`. |
@@ -52,11 +57,29 @@ an, der #<Nummer> nennt, und sag mir, ob ich #<Nummer> danach schliessen soll.
 
 So schliesst du den Vorgang ab, sobald der Agent seinen Pull Request angelegt hat:
 
-1. Warte im Pull Request des Agenten, bis «Prüfungen bestanden» einen grünen Haken zeigt, und bitte eine zweite Person um Freigabe.
+1. Warte im Pull Request des Agenten, bis «Prüfungen bestanden» einen grünen Haken zeigt, und sieh dir die Änderungen an (Reiter **Files changed**).
 2. Klicke auf **Merge pull request** und dann auf **Confirm merge**. Oben erscheint **Merged** in Violett.
 3. Öffne den ursprünglichen Pull Request von Dependabot und klicke unten auf **Close pull request**, falls er noch offen ist. Oben erscheint **Closed**.
 
 Die Änderung wird erst mit der nächsten Veröffentlichung für alle verfügbar ([release.md](release.md)).
+
+## Sicherheitsmeldungen von Dependabot
+
+Unter **Security** meldet Dependabot bekannte Lücken in den verwendeten Bausteinen, unabhängig vom monatlichen Update. Gibt es eine korrigierte Version, legt es gleich einen Pull Request an; behandle ihn wie [oben](#pull-requests-von-dependabot).
+
+Gibt es noch keine, lass die Meldung offen: Dependabot schlägt das Update vor, sobald es erscheint. Wie dringend sie ist, hängt vom Baustein ab:
+
+- **Python-Werkzeuge** (`requirements.txt`), `axe-core`, `eslint` und **Aktionen** stecken nicht in `Lectora.html`. Sie betreffen nur Tests und Veröffentlichung.
+- **JSZip, PDF.js und pdf-lib** lesen in Lectora fremde Dateien. Eine Lücke dort kann Nutzerinnen und Nutzer betreffen.
+
+Im zweiten Fall oder im Zweifel gibst du diesen Auftrag an einen KI-Agenten:
+
+```text
+Im Repository SEM-SGG/lectora meldet Dependabot eine Sicherheitslücke in <Paket> (<Kennung, zum Beispiel CVE-…>). Prüfe, ob Lectora
+die betroffene Funktion verwendet und ob die Lücke über ein Dokument ausnutzbar ist. Sag mir, ob und wie dringend etwas zu tun ist.
+Ist eine korrigierte Version da, lege nach AGENTS.md einen Pull Request gegen main an. Schreibe keine Einzelheiten zu einer
+ausnutzbaren Lücke in einen Pull Request oder ein Issue, bevor eine korrigierte Lectora-Version veröffentlicht ist.
+```
 
 ## Zeitgesteuerter Lauf: Übergabe, Verspätung, Start von Hand
 
@@ -90,7 +113,7 @@ CHANGELOG.md, führe alle Tests aus (npm test) und lege einen Pull Request gegen
 
 So schliesst du den Vorgang ab:
 
-1. Warte im Pull Request des Agenten, bis «Prüfungen bestanden» einen grünen Haken zeigt, und bitte eine zweite Person um Freigabe.
+1. Warte im Pull Request des Agenten, bis «Prüfungen bestanden» einen grünen Haken zeigt, und sieh dir die Änderungen an (Reiter **Files changed**).
 2. Klicke auf **Merge pull request** und dann auf **Confirm merge**. Oben erscheint **Merged** in Violett.
 3. Das Etikett verschwindet erst mit der nächsten Veröffentlichung ([release.md](release.md)) und danach im Artefakt auf claude.ai ([artefakt-erstellen.md](artefakt-erstellen.md)).
 
