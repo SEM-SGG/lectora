@@ -17,10 +17,10 @@ Lectora selbst steht noch unter keiner Lizenz (siehe README). Die folgenden Komp
 | ↳ @pdf-lib/upng | 1.0.1 (in pdf-lib gebündelt) | MIT | in pdf-lib |
 | ↳ pako | 1.0.11 (in pdf-lib gebündelt) | MIT AND Zlib | in pdf-lib |
 | ↳ tslib | (in pdf-lib gebündelt) | Apache-2.0 laut Kopfzeile in der Datei | in pdf-lib |
-| IBM Plex Sans | 5.3.0 | OFL-1.1 | Alle Ausgaben: Schnitte 300, 400, 400 kursiv, 600 (Teilmenge latin, WOFF2) als data:-Adresse im Stilblock. |
-| IBM Plex Serif | 5.3.0 | OFL-1.1 | Alle Ausgaben: Schnitte 400 und 400 kursiv (latin, WOFF2). |
-| IBM Plex Mono | 5.3.0 | OFL-1.1 | Alle Ausgaben: Schnitt 400 (latin, WOFF2). |
-| Lucide (lucide-static) | 1.82.0 | ISC; Icons aus Feather zusätzlich MIT | Alle Ausgaben: Pfade der verwendeten Icons (Liste in build.mjs, ICON_MAP) als Text im Skript. |
+| IBM Plex Sans | 6.0.0 | OFL-1.1 | Alle Ausgaben: Schnitte 300, 400, 400 kursiv, 600 (Teilmenge latin, WOFF2) als data:-Adresse im Stilblock. |
+| IBM Plex Serif | 6.0.0 | OFL-1.1 | Alle Ausgaben: Schnitte 400 und 400 kursiv (latin, WOFF2). |
+| IBM Plex Mono | 6.0.0 | OFL-1.1 | Alle Ausgaben: Schnitt 400 (latin, WOFF2). |
+| Lucide (lucide-static) | 1.96.0 | ISC; Icons aus Feather zusätzlich MIT | Alle Ausgaben: Pfade der verwendeten Icons (Liste in build.mjs, ICON_MAP) als Text im Skript. |
 
 Die Beispieldokumente in der Datei sind von Lectora selbst erzeugt (test/make_fixtures.py) und frei erfunden.
 
@@ -606,13 +606,14 @@ var Z_ASCII               = 1; // = Z_TEXT
 Copyright (c) Microsoft Corporation. All rights reserved. Der Lizenzkopf steht unverändert in pdf-lib.min.js; der Text der Apache License 2.0 steht oben bei PDF.js.
 ```
 
-### IBM Plex Sans 5.3.0
+### IBM Plex Sans 6.0.0
 
 ```text
-Copyright 2019 IBM Corp. All rights reserved.
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -703,13 +704,14 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### IBM Plex Serif 5.3.0
+### IBM Plex Serif 6.0.0
 
 ```text
-Copyright 2020 IBM Corp. All rights reserved.
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -800,13 +802,14 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### IBM Plex Mono 5.3.0
+### IBM Plex Mono 6.0.0
 
 ```text
-Copyright 2017 IBM Corp. All rights reserved.
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -897,7 +900,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### Lucide (lucide-static) 1.82.0
+### Lucide (lucide-static) 1.96.0
 
 ```text
 ISC License

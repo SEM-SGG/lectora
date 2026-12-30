@@ -13,7 +13,6 @@ from engine_test import *
 from ooxml_check import check as ooxml_check
 OUT = os.path.join(OUT_ROOT, 'review'); os.makedirs(OUT, exist_ok=True)
 AXE = open(os.path.join(ROOT, 'node_modules/axe-core/axe.min.js'), encoding='utf-8').read()
-AXE_RUN = 'axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]}}).then(r => r.violations.map(v => v.id + " " + v.nodes.length + " " + v.nodes[0].html.slice(0, 120)))'
 errors = []
 def check(ok, msg):
     print(('  ok   ' if ok else '  FEHLER ') + msg)

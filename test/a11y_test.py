@@ -6,6 +6,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from engine_test import *
 AXE = open(os.path.join(ROOT, 'node_modules/axe-core/axe.min.js'), encoding='utf-8').read()
 serve(8771)
+def seite(br, w, h, locale):
+    """Neue Seite, Mauszeiger unten rechts: Oben links steht er sonst auf dem Symbol der Sitzung, und dessen Kurzinfo erscheint während der Prüfung."""
+    pg = br.new_page(viewport={'width': w, 'height': h}, locale=locale); pg.mouse.move(w - 1, h - 1)
+    return pg
 # Jede Ausgabe «… Verstösse: <Liste oder Zahl>» wird mitgezählt: eine nicht leere Liste oder eine Zahl > 0 ist ein Fehler
 VIOL = []
 def print(*a, **k):
@@ -17,7 +21,7 @@ def print(*a, **k):
 with sync_playwright() as pw:
     br = launch(pw)
     for theme in ('light',):
-        pg = br.new_page(viewport={'width': 1280, 'height': 900}, locale='fr-CH'); pg.on('pageerror', lambda e: print('[pageerror]', e))
+        pg = seite(br, 1280, 900, 'fr-CH'); pg.on('pageerror', lambda e: print('[pageerror]', e))
         pg.goto(url(8771) + '/dist-local/index.html'); pg.wait_for_timeout(500)
         print(theme, 'Startsprache aus Browser:', pg.evaluate('DP.state.lang'), pg.evaluate('document.documentElement.lang'))
         pg.set_input_files('#file', [os.path.join(FX, n) for n in ('weisung_de_demo.docx', 'weisung_fr_errors.docx', 'weisung_de_flawed.pdf', 'praesentation_de.pptx', 'weisung_it_clean.docx')])
@@ -29,7 +33,6 @@ with sync_playwright() as pw:
             print(' ', route, 'Verstösse:', len(res))
             for v in res: print('    ', v['id'], v['impact'], v['n'], v['ex'])
         # Prüfansicht in weiteren Zuständen: Werkzeugleiste offen, Entscheide gefällt, PDF mit Kopierknöpfen, Liste
-        AXE_RUN = 'axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]}}).then(r => r.violations.map(v => v.id + " " + v.nodes.length + " " + v.nodes[0].html.slice(0, 120)))'
         pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(800)
         pg.click('.chg.c-open > :is(del, ins)'); pg.wait_for_selector('#dvTb'); pg.wait_for_timeout(300)
         print('  check+toolbar Verstösse:', pg.evaluate(AXE_RUN))
@@ -113,7 +116,7 @@ with sync_playwright() as pw:
     # (mit Warnung, verworfen, in Arbeit), Rückübersetzung mit Hinweisen und offenem Notizfeld; 1280 und 400 px
     from ui_test import MOCK
     for vw, vh in ((1280, 900), (400, 800)):
-        pg = br.new_page(viewport={'width': vw, 'height': vh}, locale='de-CH'); pg.add_init_script(MOCK); pg.on('pageerror', lambda e: print('[pageerror]', e))
+        pg = seite(br, vw, vh, 'de-CH'); pg.add_init_script(MOCK); pg.on('pageerror', lambda e: print('[pageerror]', e))
         pg.goto(url(8771) + '/dist-local/index.html'); pg.wait_for_timeout(500); pg.evaluate(AXE)
         pg.set_input_files('#file', [os.path.join(FX, n) for n in ('weisung_de_demo.docx', 'weisung_fr_errors.docx', 'weisung_it_clean.docx')]); pg.wait_for_function('DP.state.docs.length === 3 && !DP.state.busy', timeout=30000); pg.wait_for_timeout(300)
         pg.evaluate('DP.state.cur = "d1"; DP.state.view = "duty"; DP.ui.go("check")'); pg.wait_for_timeout(400)
@@ -148,7 +151,7 @@ with sync_playwright() as pw:
     off = [OFFLINE_FILE] if os.path.exists(OFFLINE_FILE) else []
     if off:
         for vw, vh in ((1280, 900), (400, 800)):
-            pg = br.new_page(viewport={'width': vw, 'height': vh}, locale='de-CH'); mock_version(pg); pg.goto('file://' + off[-1]); pg.wait_for_timeout(500); pg.evaluate(AXE)
+            pg = seite(br, vw, vh, 'de-CH'); mock_version(pg); pg.goto('file://' + off[-1]); pg.wait_for_timeout(500); pg.evaluate(AXE)
             print(f'  offline start {vw}px Verstösse:', pg.evaluate(AXE_RUN))
             if not pg.evaluate('!document.getElementById("fbLink").hidden && document.getElementById("fbLink").getBoundingClientRect().width > 0'): VIOL.append(f'offline {vw}px: Rückmeldesymbol fehlt')
             pg.set_input_files('#file', [os.path.join(FX, n) for n in ('weisung_de_demo.docx', 'weisung_fr_errors.docx', 'weisung_it_clean.docx')])
@@ -166,7 +169,7 @@ with sync_playwright() as pw:
         for vw, vh in ((1440, 900), (375, 812)):
             for lang in ('de', 'fr'):
                 for where in ('file', 'pages'):
-                    pg = br.new_page(viewport={'width': vw, 'height': vh}, locale=lang + '-CH'); mock_version(pg, '9.9.9')
+                    pg = seite(br, vw, vh, lang + '-CH'); mock_version(pg, '9.9.9')
                     pg.goto('file://' + OFFLINE_FILE if where == 'file' else pages + '/' + os.path.basename(OFFLINE_FILE)); pg.wait_for_selector('#updBand:not([hidden])', timeout=10000); pg.evaluate(AXE)
                     print(f'  offline Versionshinweis {where} {lang} {vw}px Verstösse:', pg.evaluate(AXE_RUN))
                     if where == 'pages':
@@ -180,7 +183,7 @@ with sync_playwright() as pw:
                         if pg.evaluate('DP.state.docs.length'): VIOL.append(f'Pages {lang} {vw}px: Dokument mit Vermerk trotz Sperre geladen')
                     pg.evaluate('DP.ui.go("criteria")'); pg.wait_for_timeout(500); print(f'  offline Kriterien mit Standardprofil {where} {lang} {vw}px Verstösse:', pg.evaluate(AXE_RUN))
                     pg.close()
-            pg = br.new_page(viewport={'width': vw, 'height': vh}, locale='de-CH'); pg.route(VERSION_URL, lambda r: r.abort())
+            pg = seite(br, vw, vh, 'de-CH'); pg.route(VERSION_URL, lambda r: r.abort())
             pg.add_init_script('Date.now = ((n) => () => n() + 200 * 86400000)(Date.now)')
             pg.goto('file://' + OFFLINE_FILE); pg.wait_for_selector('#updBand:not([hidden])', timeout=15000); pg.evaluate(AXE)
             print(f'  offline Altershinweis {vw}px Verstösse:', pg.evaluate(AXE_RUN)); pg.close()
@@ -188,7 +191,7 @@ with sync_playwright() as pw:
     # Artefakt-Ausgabe (Testausgabe dist-local): Sperrdialog für ein Dokument mit Vermerk, DE, FR und IT, 1280 und 375 px
     for vw, vh in ((1280, 900), (375, 812)):
         for lang in ('de', 'fr', 'it'):
-            pg = br.new_page(viewport={'width': vw, 'height': vh}, locale=lang + '-CH'); pg.goto(url(8771) + '/dist-local/index.html'); pg.wait_for_timeout(500)
+            pg = seite(br, vw, vh, lang + '-CH'); pg.goto(url(8771) + '/dist-local/index.html'); pg.wait_for_timeout(500)
             pg.set_input_files('#file', [os.path.join(FX, 'klassif_intern_kopf.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="web-classif-blocked"]', timeout=30000); pg.wait_for_timeout(300)
             pg.evaluate(AXE); print(f'  Artefakt Sperrdialog INTERN {lang} {vw}px Verstösse:', pg.evaluate(AXE_RUN))
             ov = pg.evaluate('(() => { const d = document.getElementById("dlg"); return [d.scrollWidth <= d.clientWidth + 1, document.documentElement.scrollWidth <= innerWidth + 1]; })()')
