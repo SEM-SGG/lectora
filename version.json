@@ -1,9 +1,9 @@
 {
-  "version": "2.3.0",
-  "date": "2026-12-29",
+  "version": "2.3.1",
+  "date": "2026-12-31",
   "note": {
-    "de": "Lectora erkennt Klassifizierungsvermerke an mehr Stellen, zum Beispiel in Wasserzeichen und im Folienmaster, und prüft Endnoten in Word.",
-    "fr": "Lectora reconnaît les mentions de classification à davantage d’endroits, par exemple dans les filigranes et le masque des diapositives, et contrôle les notes de fin dans Word.",
-    "it": "Lectora riconosce le indicazioni di classificazione in più punti, per esempio nelle filigrane e nello schema diapositiva, e verifica le note di chiusura in Word."
+    "de": "Lassen sich Dateien nicht laden, nennt ein bleibender Hinweis jede Datei mit dem Grund. Bisher verschwand die Meldung nach wenigen Sekunden.",
+    "fr": "Si des fichiers ne peuvent pas être chargés, un avis permanent indique chaque fichier et la raison. Jusqu’ici, le message disparaissait après quelques secondes.",
+    "it": "Se alcuni file non possono essere caricati, un avviso permanente indica ogni file e il motivo. Finora il messaggio spariva dopo pochi secondi."
   }
 }

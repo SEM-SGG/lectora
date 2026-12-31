@@ -102,6 +102,15 @@ with sync_playwright() as pw:
         pg.set_input_files('#file', [os.path.join(FX, 'weisung_de_demo_v2.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="ver-version"]'); pg.wait_for_timeout(300)
         print('  Rückfrage neue Fassung Verstösse:', pg.evaluate(AXE_RUN)); pg.click('[data-fid="ver-version"]'); pg.wait_for_function('!DP.state.busy && Object.keys(DP.state.versions).length === 1'); pg.wait_for_timeout(300)
         print('  docs mit Fassung Verstösse:', pg.evaluate(AXE_RUN))
+        # Hinweis auf nicht geladene Dateien (sechs: aufklappbar) in «Dokumente» und in der Prüfansicht, 1280 und 400 px
+        for vw in (1280, 400):
+            pg.set_viewport_size({'width': vw, 'height': 900}); pg.evaluate('DP.ui.go("docs")'); pg.wait_for_timeout(300)
+            pg.set_input_files('#file', [{'name': f'alt_{i}.doc', 'mimeType': 'application/msword', 'buffer': b'x'} for i in range(6)]); pg.wait_for_selector('[data-fid="load-err"][role="alert"]'); pg.wait_for_timeout(300)
+            print(f'  docs nicht geladene Dateien {vw}px Verstösse:', pg.evaluate(AXE_RUN))
+            pg.click('[data-fid="d-load-err"]'); pg.wait_for_timeout(200); print(f'  docs nicht geladene Dateien aufgeklappt {vw}px Verstösse:', pg.evaluate(AXE_RUN))
+            pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(600); print(f'  check nicht geladene Dateien {vw}px Verstösse:', pg.evaluate(AXE_RUN))
+            pg.click('[data-fid="load-err-x"]'); pg.wait_for_timeout(200)
+        pg.set_viewport_size({'width': 1280, 'height': 900})
         pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(600); print('  check Nachprüfung Verstösse:', pg.evaluate(AXE_RUN))
         pg.click('[data-fid="f-rc-new"]'); pg.wait_for_timeout(300); pg.click('[data-fid="view-list"]'); pg.wait_for_timeout(400); print('  check Nachprüfung Filter neu, Liste Verstösse:', pg.evaluate(AXE_RUN))
         pg.click('[data-fid="f-all"]'); pg.wait_for_timeout(300)

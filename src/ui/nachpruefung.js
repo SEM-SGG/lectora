@@ -76,9 +76,14 @@
   let verFor = null;
   function pickVersion(doc, focus) { verFor = { id: doc.id, focus }; $('verFile').click(); }
   /** Ersetzt old durch die neue Fassung nu. Behalten wird nur, was die Nachprüfung braucht: Absatztexte und Befunde mit Entscheiden
-      der alten Fassung, im Arbeitsspeicher; die Dateidaten der alten Fassung gibt das Tool frei. Liefert die Angaben der Meldung. */
+      der alten Fassung, im Arbeitsspeicher; die Dateidaten der alten Fassung gibt das Tool frei. Liefert die Angaben der Meldung
+      oder { err }, wenn die Fassung nicht passt (Text als Funktion, siehe loadErrNote). */
   function replaceVersion(old, nu) {
-    if (nu.langAuto !== old.lang && nu.langAuto !== old.langAuto) { snack(t('ver.err.lang', { file: nu.name, name: old.name, lang: cap(t('lang.' + old.lang)) })); return null; }
+    if (nu.langAuto !== old.lang && nu.langAuto !== old.langAuto) return { err: () => t('ver.err.lang', { file: nu.name, name: old.name, lang: cap(t('lang.' + old.lang)) }) };
+    const types = nu.format === 'pptx' ? ['praesentation', 'bericht'] : ['weisung', 'konzept', 'aktennotiz', 'bericht'];
+    Object.assign(nu, { id: old.id, lang: old.lang, type: types.includes(old.type) ? old.type : nu.typeAuto, demo: old.demo });
+    // Vor jeder Änderung prüfen: Wirft eine Regel, bleibt die bisherige Fassung mit Ergebnis und Entscheiden bestehen
+    const res = R.runRules(nu, S.settings);
     recheckOf(old);
     const prev = S.versions[old.id];
     const snap = { name: old.name, format: old.format, lang: old.lang, n: (prev ? prev.n : 1) + 1,
@@ -98,11 +103,8 @@
       if (c.tgt === old.id) delete S.cmp[cid];
     }
     old.buffer = null; old.geo = null;
-    const types = nu.format === 'pptx' ? ['praesentation', 'bericht'] : ['weisung', 'konzept', 'aktennotiz', 'bericht'];
-    Object.assign(nu, { id: old.id, lang: old.lang, type: types.includes(old.type) ? old.type : nu.typeAuto, demo: old.demo });
     S.docs[S.docs.indexOf(old)] = nu;
-    delete S.res[old.id];
-    runRules(nu);
+    S.res[old.id] = { ai: [], aiState: 'idle', rule: res.findings, checked: res.checked };
     for (const [a, b] of pairs) { const A = docById(a), B = docById(b); if (A && B) compareKeep(A, B); }
     S.versions[old.id] = snap;
     for (const d of S.docs) recheckOf(d);

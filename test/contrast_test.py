@@ -110,6 +110,14 @@ def main(teil=None):
                 pg.evaluate('DP.state.btNote = null; DP.state.cmpOnly = true')
                 pg.click('[data-fid="aiBt-go"]'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(200); check(l + ' KI Zustimmung Rückübersetzung'); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                 pg.evaluate('DP.ui.go("docs")'); pg.wait_for_timeout(300); check(l + ' docs')
+                # Nicht geladene Dateien: Hinweis mit aufgeklapptem Rest, Fokusrahmen seiner Bedienelemente
+                pg.set_input_files('#file', [{'name': f'alt_{i}.doc', 'mimeType': 'application/msword', 'buffer': b'x'} for i in range(6)]); pg.wait_for_selector('[data-fid="load-err"]'); pg.click('[data-fid="d-load-err"]'); pg.wait_for_timeout(300); check(l + ' docs nicht geladen')
+                for fid, keys in (('d-load-err', ('Shift+Tab', 'Tab')), ('load-err-x', ('Shift+Tab', 'Tab'))):
+                    pg.focus(f'[data-fid="{fid}"]')
+                    for k in keys: pg.keyboard.press(k)
+                    r = pg.evaluate(FOCUS)
+                    if r or pg.evaluate('document.activeElement.dataset.fid') != fid: total.append(f'{w} {l} Fokus {fid}: {r or "nicht erreicht"}')
+                pg.click('[data-fid="load-err-x"]'); pg.wait_for_timeout(200)
                 pg.evaluate('DP.state.cur = DP.state.docs[0].id; DP.ui.go("check")'); pg.wait_for_timeout(500); check(l + ' check doc')
                 pg.click('.chg.c-open > :is(del, ins)'); pg.wait_for_selector('#dvTb'); pg.wait_for_timeout(200); check(l + ' check toolbar+card')
                 pg.keyboard.press('Escape'); pg.click('[data-fid="f-hidden"]'); pg.wait_for_timeout(200); check(l + ' check hidden'); pg.click('[data-fid="f-hidden"]'); pg.wait_for_timeout(200)

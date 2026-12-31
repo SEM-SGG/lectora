@@ -264,7 +264,7 @@
     const doc = docById(S.cur);
     // «Neue Fassung laden» rechts neben dem Titel: braucht keine eigene Zeile über dem Text
     app(page, h('header', { class: 'page-head' }, h('div', { class: 'ph-row' }, h('h1', null, t('chk.h')),
-      doc ? btn(t('ver.load'), { kind: 'text sm', icon: 'file_diff', fid: 'chk-ver', tip: t('tip.verLoad'), onclick: () => pickVersion(doc, 'chk-ver') }) : null)));
+      doc ? btn(t('ver.load'), { kind: 'text sm', icon: 'file_diff', fid: 'chk-ver', tip: t('tip.verLoad'), onclick: () => pickVersion(doc, 'chk-ver') }) : null)), loadErrNote());
     if (!doc) { app(page, emptyState('fact_check', t('chk.empty.t'), t('chk.empty.d'), btn(t('chk.empty.b'), { icon: 'upload_file', onclick: () => go('docs') }))); return page; }
     const tabs = docTabs(t('chk.doc')); if (tabs) app(page, tabs);
     RC = recheckOf(doc);

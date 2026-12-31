@@ -847,9 +847,87 @@ def ausbau_ui(br, errors):
     assert rows == 300 and pg.query_selector('[data-fid="more-r"]') and ms < 1500
     pg.click('[data-fid="more-r"]'); pg.wait_for_timeout(300); assert pg.evaluate('document.querySelectorAll(".segs.tri .seg-row").length') > 300
     ctx.close()
+def ladefehler_ui(br, errors):
+    """Dateien, die sich nicht laden lassen: bleibender Hinweis mit Dateiname und Grund (Dokumente und Prüfansicht), einmal angesagt."""
+    tmp = os.path.join(OUT, 'ladefehler'); os.makedirs(tmp, exist_ok=True)
+    fx = lambda n: os.path.join(FX, n)
+    def bad(name):
+        p = os.path.join(tmp, name); open(p, 'wb').write((b'PK\x03\x04' if name.endswith('.docx') else b'') + b'kein Dokument'); return p
+    focus = lambda pg: pg.evaluate('document.activeElement === document.body ? "BODY" : (document.activeElement.getAttribute("data-fid") || "#" + document.activeElement.id)')
+    note = lambda pg: pg.inner_text('[data-fid="load-err"]') if pg.query_selector('[data-fid="load-err"]') else ''
+    over = lambda pg: pg.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth || document.querySelector("main").scrollWidth > document.querySelector("main").clientWidth')
+    def load(pg, files, sel='#file'):
+        pg.set_input_files(sel, files); pg.wait_for_function('!DP.state.busy', timeout=30000); pg.wait_for_timeout(250)
+    # Ansagen mitzählen: jedes role=alert, das neu in die Seite kommt
+    ALERTS = 'window.__alerts = 0; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) window.__alerts += (n.matches("[role=alert]") ? 1 : 0) + n.querySelectorAll("[role=alert]").length; }).observe(document.documentElement, {childList: true, subtree: true})'
+    # DP.rules.runRules wirft bei einem Dateinamen
+    WIRF = '(name) => { const R = DP.rules, f = R.runRules; R.runRules = (d, s) => { if (d.name === name) throw new Error("Test"); return f(d, s); }; return true; }'
+    for w, h in ((1440, 900), (375, 812)):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, locale='de-CH', device_scale_factor=1); pg = ctx.new_page(); pg.add_init_script(MOCK)
+        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        pg.goto(url(8770) + '/dist-local/index.html'); pg.wait_for_timeout(500); pg.evaluate(ALERTS)
+        def shot(name, sel='[data-fid="load-err"]'):
+            for l in ('de', 'fr'):
+                pg.evaluate(f'DP.ui.setLang("{l}")'); pg.wait_for_timeout(200)
+                pg.evaluate('(s) => { const e = document.querySelector(s), m = document.querySelector("main"); m.style.scrollBehavior = "auto"; m.scrollTop += e.getBoundingClientRect().top - 200; }', sel); pg.wait_for_timeout(150)
+                pg.screenshot(path=os.path.join(SHOTS, f'w{w}_{name}_{l}.png'))
+            pg.evaluate('DP.ui.setLang("de")'); pg.wait_for_timeout(150)
+        # Zwei unlesbare und eine gute Datei zusammen: Erfolgsmeldung und Hinweis; nach 6 s stehen beide Namen mit Grund noch da
+        load(pg, [bad('alt.doc'), fx('weisung_de_demo.docx'), bad('kaputt.docx')])
+        assert '1 Dokument geprüft' in pg.inner_text('#snacks'), pg.inner_text('#snacks')
+        pg.wait_for_timeout(6000)
+        body = pg.inner_text('body')
+        assert 'alt.doc: Dieses Format unterstützt das Tool nicht' in body and 'kaputt.docx: Die Datei lässt sich nicht lesen' in body, ('Ladefehler nach 6 s nicht mehr auf der Seite', w, note(pg))
+        assert '2 Dateien nicht geladen' in note(pg) and pg.evaluate('document.querySelector("[data-fid=load-err]").getAttribute("role")') == 'alert' and not over(pg)
+        assert pg.evaluate('!!(document.querySelector("[data-fid=load-err]").compareDocumentPosition(document.querySelector(".docs")) & 4)'), 'Hinweis über der Dokumentliste'
+        # Weitere Neuaufbauten und ein Ansichtswechsel sagen den Hinweis nicht nochmals an; Sprache folgt der Oberfläche
+        pg.evaluate('DP.ui.render(); DP.ui.go("help"); DP.ui.go("docs"); DP.ui.setLang("fr")'); pg.wait_for_timeout(200)
+        assert '2 fichiers non chargés' in note(pg) and 'alt.doc\u00a0: l’outil' in note(pg) and pg.evaluate('window.__alerts') == 1, (note(pg), pg.evaluate('window.__alerts'))
+        pg.evaluate('DP.ui.setLang("de")'); shot('50_ladefehler')
+        # Schliessen: Hinweis weg, Fokus auf «Dateien auswählen»
+        pg.focus('[data-fid="load-err-x"]'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); assert note(pg) == '' and focus(pg) == 'pick', focus(pg)
+        # Nächstes erfolgreiches Laden räumt den Hinweis weg; ein Lauf, der nur scheitert, ersetzt ihn
+        load(pg, [bad('alt.doc')]); load(pg, [bad('kaputt.docx')]); assert '1 Datei nicht geladen' in note(pg) and 'kaputt.docx' in note(pg) and 'alt.doc' not in note(pg), note(pg)
+        load(pg, [fx('weisung_fr_errors.docx')]); assert note(pg) == '' and pg.evaluate('DP.state.docs.length') == 2
+        # Einzelner Fehler: die Meldung unten bleibt sichtbar, für Screenreader zählt nur der Hinweis
+        load(pg, [bad('alt.doc')])
+        assert 'alt.doc' in pg.inner_text('#snacks') and pg.evaluate('document.querySelector("#snacks .snack").getAttribute("aria-hidden")') == 'true'
+        # Wirft die Regelprüfung, kommt das Dokument nicht in die Liste und hinterlässt kein Ergebnis
+        pg.evaluate(WIRF, 'weisung_it_clean.docx'); load(pg, [fx('weisung_it_clean.docx')])
+        assert pg.evaluate('[DP.state.docs.map(d => d.name), Object.keys(DP.state.res).length]') == [['weisung_de_demo.docx', 'weisung_fr_errors.docx'], 2] and 'weisung_it_clean.docx: Die Prüfung' in note(pg), note(pg)
+        # Dasselbe bei «Neue Fassung laden»: die bisherige Fassung bleibt mit Ergebnis und Entscheiden; der Hinweis steht in der Prüfansicht
+        pg.evaluate('DP.state.cur = DP.state.docs[0].id; DP.ui.findings()[0].dismissed = true; DP.ui.go("check")'); pg.wait_for_timeout(300)
+        pg.click('[data-fid="load-err-x"]'); pg.wait_for_timeout(200); assert note(pg) == '' and focus(pg) == 'chk-ver', focus(pg)
+        alt = '(() => { const d = DP.state.docs[0], r = DP.state.res[d.id]; return [d.name, d.buffer instanceof ArrayBuffer, r.rule.length, r.rule[0].dismissed, Object.keys(DP.state.versions).length]; })()'
+        vor = pg.evaluate(alt); pg.evaluate(WIRF, 'weisung_de_demo_v2.docx')
+        def version(f):
+            with pg.expect_file_chooser() as fc: pg.click('[data-fid="chk-ver"]')
+            fc.value.set_files(f); pg.wait_for_function('!DP.state.busy'); pg.wait_for_timeout(1200)
+        version(fx('weisung_de_demo_v2.docx')); assert pg.evaluate(alt) == vor and 'weisung_de_demo_v2.docx: Die Prüfung' in note(pg) and focus(pg) == 'chk-ver', (vor, pg.evaluate(alt), note(pg))
+        # Falsche Sprache und unlesbare Fassung aus der Prüfansicht
+        version(fx('weisung_fr_clean.docx')); assert 'dieselbe Sprache' in note(pg) and pg.evaluate(alt) == vor and not over(pg); shot('51_ladefehler_fassung')
+        version(bad('kaputt.docx')); assert 'kaputt.docx' in note(pg) and 'dieselbe Sprache' not in note(pg)
+        # «Sitzung leeren» verwirft den Hinweis; auch ohne geladenes Dokument lässt er sich so entfernen
+        for leer in (False, True):
+            if leer: load(pg, [bad('kaputt.docx')]); assert 'kaputt.docx' in note(pg) and pg.evaluate('DP.state.docs.length') == 0; shot('52_ladefehler_leer')
+            pg.click('#clearBtn'); pg.wait_for_timeout(300); pg.click('#dlg .btn.danger'); pg.wait_for_timeout(300)
+            assert 'kaputt.docx' not in pg.inner_text('body') and pg.evaluate('DP.state.loadErr') is None and pg.evaluate('document.getElementById("clearBtn").disabled')
+        # Zwanzig Fehler, langer Name: fünf sichtbar, die übrigen aufklappbar; kein Überlauf. Namen sind Text, nie Markup
+        lang = 'Weisung_' + 'ohne_Trennstelle' * 10 + '_<b>x<img src=x>.doc'
+        load(pg, [bad(lang)] + [bad(f'datei_{i:02d}.doc') for i in range(19)])
+        n = pg.evaluate('(() => { const e = document.querySelector("[data-fid=load-err]"); return [e.offsetHeight, e.querySelectorAll("li").length, Array.from(e.querySelectorAll("li")).filter(x => x.checkVisibility()).length, e.querySelectorAll("li b, li img").length]; })()')
+        print('Ladefehler', w, 'px, zwanzig Dateien (Höhe, Einträge, sichtbar, Markup):', n); assert n[1:] == [20, 5, 0] and n[0] < 900 and not over(pg) and '20 Dateien nicht geladen' in note(pg) and '20 Dateien nicht geladen' in pg.inner_text('#snacks')
+        shot('53_ladefehler_viele')
+        pg.click('[data-fid="d-load-err"]'); pg.wait_for_timeout(200); pg.evaluate('DP.ui.render()'); assert 'datei_18.doc' in note(pg) and focus(pg) == 'd-load-err' and not over(pg)
+        # Dateien, die die Klassifizierungssperre abweist, haben ihren eigenen Dialog und stehen nicht im Hinweis; Verlassen der Seite verwirft ihn
+        pg.set_input_files('#file', [fx('klassif_intern_kopf.docx'), bad('alt.doc')]); pg.click('[data-fid="webblock-close"]', timeout=30000); pg.wait_for_function('!DP.state.busy'); pg.wait_for_timeout(300)
+        assert '1 Datei nicht geladen' in note(pg) and 'klassif' not in note(pg), note(pg)
+        pg.evaluate('window.dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))'); assert pg.evaluate('DP.state.loadErr') is None
+        print('Ladefehler', w, 'px: bleibender Hinweis, einmal angesagt, Schliessen, Fassung, Prüfung wirft, Sitzung leeren'); ctx.close()
+
 def weitere(br, errors):
     """Abläufe mit eigenen Seiten, unabhängig vom Hauptablauf."""
-    for f in (werkzeug_ui, ausbau_ui, review_regressions, carbon_shots, carbon_checks, beta_header): f(br, errors)
+    for f in (werkzeug_ui, ausbau_ui, review_regressions, carbon_shots, carbon_checks, beta_header, ladefehler_ui): f(br, errors)
 
 def run(teil=None):
     """teil: 'haupt' (Hauptablauf in einer Sitzung), 'weitere' (übrige Abläufe) oder nichts (beides)."""
