@@ -126,6 +126,11 @@
         const cl = CL_BLOCK && !demo ? doc.meta.classification : null;
         if (cl && cl.level >= 1) { S.busy = null; render(); await webClassifBlocked(doc.name, cl.label, opts.focus || 'pick'); continue; }
         let target = opts.versionOf ? docById(opts.versionOf) : null;
+        // Nicht exportierte Entscheide der bisherigen Fassung: erst fragen; bei anderer Sprache weist replaceVersion die Datei ohnehin ab
+        if (target && !otherLang(target, doc) && unexportedDoc(target)) {
+          S.busy = null; render();
+          if (!await askLoss(t('ver.load'), [t('dec.ver', { name: target.name }), t('dec.ver.no')], t('ver.load'), opts.focus)) continue;
+        }
         if (!target && !demo) {
           const m = versionCandidate(doc, before);
           if (m) { S.busy = null; render(); if (await askVersion(doc, m) === 'version') target = m.doc; }

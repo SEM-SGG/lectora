@@ -2,8 +2,8 @@
   "version": "2.3.1",
   "date": "2026-12-31",
   "note": {
-    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung, ordnet grosse Sprachvergleiche richtig zu und nennt nicht geladene Dateien mit Grund.",
-    "fr": "Lectora reconnaît davantage de mentions de classification, compare mieux les grands documents et indique les fichiers non chargés.",
-    "it": "Lectora riconosce più indicazioni di classificazione, confronta meglio i documenti grandi e indica i file non caricati."
+    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung, ordnet grosse Sprachvergleiche richtig zu, fragt nach, bevor Entscheide verloren gehen, und nennt nicht geladene Dateien mit Grund.",
+    "fr": "Lectora reconnaît davantage de mentions de classification, compare mieux les grands documents, demande confirmation avant la perte de décisions et indique les fichiers non chargés.",
+    "it": "Lectora riconosce più indicazioni di classificazione, confronta meglio i documenti grandi, chiede conferma prima di perdere decisioni e indica i file non caricati."
   }
 }

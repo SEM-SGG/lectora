@@ -38,14 +38,16 @@
     for (const d of pool) if (same(d)) { const x = DP.recheck.similarity(d, doc); if (x > bs) { bs = x; best = d; } }
     return bs >= 0.7 ? { doc: best, why: 'sim' } : null;
   }
-  /** Rückfrage: neue Fassung oder eigenes Dokument? Escape und Schliessen gelten als «eigenes Dokument» (nichts geht verloren). */
+  /** Rückfrage: neue Fassung oder eigenes Dokument? Escape und Schliessen gelten als «eigenes Dokument» (nichts geht verloren).
+      Nicht exportierte Entscheide nennt sie selbst; eine zweite Rückfrage (askLoss) folgt darum nicht. */
   function askVersion(doc, m) {
     return new Promise((done) => {
       let ans = 'separate';
       dialog((d, close) => {
         d.setAttribute('aria-labelledby', 'dlgTitle');
         app(d, h('div', { class: 'dlg-body' }, h('h2', { id: 'dlgTitle' }, t('ver.dlg.t', { name: m.doc.name })),
-          h('p', null, t('ver.dlg.' + m.why, { file: doc.name, name: m.doc.name, lang: cap(t('lang.' + m.doc.lang)) })), h('p', null, t('ver.dlg.q'))),
+          h('p', null, t('ver.dlg.' + m.why, { file: doc.name, name: m.doc.name, lang: cap(t('lang.' + m.doc.lang)) })), h('p', null, t('ver.dlg.q')),
+          unexportedDoc(m.doc) ? h('div', { class: 'notice', 'data-fid': 'dec-warn' }, icon('warning_fill'), h('span', null, t('dec.ver', { name: m.doc.name }))) : null),
           h('div', { class: 'dlg-actions' },
             h('button', { type: 'button', class: 'btn text', 'data-fid': 'ver-separate', 'data-autofocus': true, onclick: () => { ans = 'separate'; close(); } }, t('ver.dlg.separate')),
             h('button', { type: 'button', class: 'btn', 'data-fid': 'ver-version', onclick: () => { ans = 'version'; close(); } }, icon('file_diff', 'sm'), t('ver.dlg.version'))));
@@ -72,14 +74,35 @@
       }, back);
     });
   }
+  /** Rückfrage, bevor nicht exportierte Entscheide verloren gehen. title und go: Titel und Knopf zum Fortfahren, lines: Absätze,
+      back: Fokusziel nach «Abbrechen» und Escape (die Ansicht kann inzwischen neu gezeichnet sein). Ergebnis: fortfahren? */
+  function askLoss(title, lines, go, back) {
+    return new Promise((done) => {
+      let ok = false;
+      dialog((d, close) => {
+        d.setAttribute('aria-labelledby', 'dlgTitle');
+        app(d, h('div', { class: 'dlg-body' }, h('h2', { id: 'dlgTitle' }, title), lines.map(x => h('p', null, x))),
+          h('div', { class: 'dlg-actions' },
+            h('button', { type: 'button', class: 'btn text', 'data-fid': 'dec-cancel', 'data-autofocus': true, onclick: close }, t('btn.cancel')),
+            h('button', { type: 'button', class: 'btn danger', 'data-fid': 'dec-go', onclick: () => { ok = true; close(); } }, go)));
+        d.addEventListener('close', () => { if (!ok) applyFocus([back, '#view'], true); done(ok); }, { once: true });
+      });
+    });
+  }
+  /** Papierkorb: fragt nach, wenn mit dem Dokument nicht exportierte Entscheide entfallen (eigene oder aus Vergleichen, deren Referenz es ist). */
+  async function confirmRemove(doc) {
+    const lines = (unexportedDoc(doc) ? [t('dec.rm', { name: doc.name })] : []).concat(unexportedCmps(doc).map(d => t('dec.cmp', { name: d.name })));
+    if (!lines.length || await askLoss(t('docs.remove', { name: doc.name }), lines, t('btn.confirm'), 'rm-' + doc.id)) removeDoc(doc);
+  }
   /** «Neue Fassung laden»: Dateiauswahl für genau dieses Dokument. */
   let verFor = null;
   function pickVersion(doc, focus) { verFor = { id: doc.id, focus }; $('verFile').click(); }
+  const otherLang = (old, nu) => nu.langAuto !== old.lang && nu.langAuto !== old.langAuto;
   /** Ersetzt old durch die neue Fassung nu. Behalten wird nur, was die Nachprüfung braucht: Absatztexte und Befunde mit Entscheiden
       der alten Fassung, im Arbeitsspeicher; die Dateidaten der alten Fassung gibt das Tool frei. Liefert die Angaben der Meldung
       oder { err }, wenn die Fassung nicht passt (Text als Funktion, siehe loadErrNote). */
   function replaceVersion(old, nu) {
-    if (nu.langAuto !== old.lang && nu.langAuto !== old.langAuto) return { err: () => t('ver.err.lang', { file: nu.name, name: old.name, lang: cap(t('lang.' + old.lang)) }) };
+    if (otherLang(old, nu)) return { err: () => t('ver.err.lang', { file: nu.name, name: old.name, lang: cap(t('lang.' + old.lang)) }) };
     const types = nu.format === 'pptx' ? ['praesentation', 'bericht'] : ['weisung', 'konzept', 'aktennotiz', 'bericht'];
     Object.assign(nu, { id: old.id, lang: old.lang, type: types.includes(old.type) ? old.type : nu.typeAuto, demo: old.demo });
     // Vor jeder Änderung prüfen: Wirft eine Regel, bleibt die bisherige Fassung mit Ergebnis und Entscheiden bestehen

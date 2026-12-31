@@ -118,6 +118,15 @@ def main(teil=None):
                     r = pg.evaluate(FOCUS)
                     if r or pg.evaluate('document.activeElement.dataset.fid') != fid: total.append(f'{w} {l} Fokus {fid}: {r or "nicht erreicht"}')
                 pg.click('[data-fid="load-err-x"]'); pg.wait_for_timeout(200)
+                # Rückfrage vor Verlust nicht exportierter Entscheide: Papierkorb, «Neue Fassung laden», Warnung in der Rückfrage zur Fassung
+                pg.evaluate('(() => { const f = DP.ui.findings(DP.state.docs[0]).find(f => f.fix && !f.accepted && !f.dismissed); window.__f = f; f.accepted = true; DP.ui.render(); })()')
+                pg.click('[data-fid^="rm-"]'); pg.wait_for_selector('#dlg[open] [data-fid="dec-go"]'); pg.wait_for_timeout(200); check(l + ' Rückfrage Entfernen'); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+                with pg.expect_file_chooser() as fc: pg.click('[data-fid^="ver-"]')
+                fc.value.set_files(os.path.join(FX, 'weisung_de_demo_v2.docx')); pg.wait_for_selector('#dlg[open] [data-fid="dec-go"]'); pg.wait_for_timeout(200); check(l + ' Rückfrage neue Fassung'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+                if l == 'de' and not pg.evaluate('Object.keys(DP.state.versions).length'):
+                    n = pg.evaluate('DP.state.docs.length'); pg.set_input_files('#file', [os.path.join(FX, 'weisung_de_demo_v2.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="dec-warn"]'); pg.wait_for_timeout(200); check(l + ' version dialog mit Warnung')
+                    pg.click('[data-fid="ver-separate"]'); pg.wait_for_function(f'DP.state.docs.length === {n + 1} && !DP.state.busy'); pg.click(f'[data-fid="rm-{pg.evaluate("DP.state.docs[DP.state.docs.length - 1].id")}"]'); pg.wait_for_function(f'DP.state.docs.length === {n}'); pg.wait_for_timeout(200)
+                pg.evaluate('window.__f.accepted = false; delete window.__f; DP.ui.render()')
                 pg.evaluate('DP.state.cur = DP.state.docs[0].id; DP.ui.go("check")'); pg.wait_for_timeout(500); check(l + ' check doc')
                 pg.click('.chg.c-open > :is(del, ins)'); pg.wait_for_selector('#dvTb'); pg.wait_for_timeout(200); check(l + ' check toolbar+card')
                 pg.keyboard.press('Escape'); pg.click('[data-fid="f-hidden"]'); pg.wait_for_timeout(200); check(l + ' check hidden'); pg.click('[data-fid="f-hidden"]'); pg.wait_for_timeout(200)
