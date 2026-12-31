@@ -322,11 +322,15 @@ const row = (o) => Object.assign({ p: 1, quote: 'Sie leitet das Gesuch innert 2 
     ['Klassifizierung: INTERN', 1], ['Klassifizierung INTERN', 1], ['Klassifizierungsvermerk: INTERN', 1], ['Classification : INTERNE', 1], ['Classificazione: AD USO INTERNO', 1],
     ['INTERN – nur für den Dienstgebrauch', 1], ['SEM-INTERN', 1], ['NUR INTERN', 1], ['DOKUMENT VERTRAULICH', 2], ['STRICTLY CONFIDENTIAL', 2], ['TOP SECRET', 3],
     ['V E R T R A U L I C H', 2], ['Klassifizierung INTERN Version 1.0', 1], ['VERTRAULICH gemäss Vorgabe', 2], ['INTERN (Entwurf 2)', 1], ['Classification : SECRET 3', 3],
-    ['SMF | Vertraulich | Weisung Auskunftsgesuche', 2], ['GEHEIM', 3], ['Segreto', 3]];
+    ['SMF | Vertraulich | Weisung Auskunftsgesuche', 2], ['GEHEIM', 3], ['Segreto', 3],
+    // Beschriftung mit Fussnotenzeichen; «Mention de classification»
+    ['Klassifizierung*: INTERN', 1], ['Klassifizierung* Intern', 1], ['Klassifizierung ** : Vertraulich', 2], ['Klassifizierung¹ : Vertraulich', 2], ['Klassifizierung 1): Intern', 1],
+    ['Classification* : INTERNE', 1], ['Mention de classification : CONFIDENTIEL', 2], ['Mention de classification* : interne', 1], ['Classificazione* : Confidenziale', 2], ['Livello di classificazione² : interno', 1]];
   for (const [l, lv] of yes) eq((F([l]) || [0])[0], lv, 'Vermerk erkannt: «' + l + '»');
   const no = ['Interne Weisung', 'Die interne Kommunikation läuft über die Kanzlei.', 'INTERNE WEISUNG', 'NOTE INTERNE', 'COMUNICAZIONE INTERNA', 'INTERN UND EXTERN',
     'Internationale Zusammenarbeit', 'INTERNET', 'Classification interne des postes', 'Nur intern zu verwenden ist das Formular A.', 'DAS IST NICHT GEHEIM', 'Vertraulichkeit',
-    'Vertraulich behandelte Angaben', 'INTERNE KOMMUNIKATION DER SEKTION', 'Klassifizierung vertraulicher Dokumente', 'I V W', 'SECRET MANAGEMENT'];
+    'Vertraulich behandelte Angaben', 'INTERNE KOMMUNIKATION DER SEKTION', 'Klassifizierung vertraulicher Dokumente', 'I V W', 'SECRET MANAGEMENT',
+    'Klassifizierung*', 'Klassifizierung*: Nicht klassifiziert', 'Klassifizierung* vertraulicher Dokumente', 'Mention de classification', 'Mention de classification : non classifié'];
   for (const l of no) eq(F([l]), null, 'kein Vermerk: «' + l + '»');
   eq(F(['Kopfzeile', 'INTERN', 'Fusszeile | VERTRAULICH']), [2, 'VERTRAULICH'], 'höchster Vermerk mehrerer Zeilen');
   // Im übrigen Text (findClassificationIn) nur eindeutige Formen
@@ -337,6 +341,18 @@ const row = (o) => Object.assign({ p: 1, quote: 'Sie leitet das Gesuch innert 2 
   eq(G('Klassifizierung: vertraulich'), 2, 'Text: «Klassifizierung: …»');
   eq(G(cell('Klassifizierung'), cell('Intern')), 1, 'Tabelle: Beschriftung und Wert in zwei Zellen');
   eq(G(cell('Klassifizierung'), cell('keine'), cell('Intern')), null, 'Tabelle: nur die Zelle direkt nach der Beschriftung zählt');
+  // Beschriftung mit Fussnotenzeichen (Metadatentabelle mit Legende) und «Mention de classification»
+  for (const [l, v, lv] of [['Klassifizierung*', 'Intern', 1], ['Klassifizierung *', 'Vertraulich', 2], ['Klassifizierung**', 'Intern', 1], ['Klassifizierung¹', 'Vertraulich', 2], ['Klassifizierung 1)', 'Intern', 1],
+    ['Klassifizierung*:', 'Intern', 1], ['Classification *', 'Interne', 1], ['Mention de classification*', 'Confidentiel', 2], ['Classificazione*', 'Interno', 1]]) eq(G(cell(l), cell(v)), lv, 'Tabelle: «' + l + '» | «' + v + '»');
+  for (const [l, lv] of [['Klassifizierung*: INTERN', 1], ['Klassifizierung¹ : Vertraulich', 2], ['Mention de classification : CONFIDENTIEL', 2], ['Mention de classification : interne', 1]]) eq(G('Text.', l), lv, 'Text: «' + l + '»');
+  const legend = '* nicht klassifiziert, INTERN, VERTRAULICH, GEHEIM';
+  for (const l of ['Klassifizierung', 'Klassifizierung*', 'Klassifizierung *']) eq(G(cell(l), cell('Nicht klassifiziert'), legend), null, 'Tabelle: «' + l + '» | «Nicht klassifiziert» mit Legende direkt danach');
+  eq(G(cell('Klassifizierung*'), cell('Nicht klassifiziert'), 'Text.', legend), null, 'Tabelle: «Nicht klassifiziert» mit Legende weiter hinten');
+  eq(G(cell('Klassifizierung*'), cell('Intern'), legend), 1, 'Tabelle: «Klassifizierung*» | «Intern» mit Legende: Stufe aus der Tabelle');
+  eq(G(cell('Klassifizierung*'), legend, 'Text.'), null, 'Tabelle: «Klassifizierung*» ohne Wert, danach die Legende');
+  eq(G(cell('Klassifizierung*\n' + legend), cell('Nicht klassifiziert')), null, 'Tabelle: Legende in der Zelle der Beschriftung, «Nicht klassifiziert»');
+  eq(G(cell('Klassifizierung*\n' + legend), cell('Intern')), 1, 'Tabelle: Legende in der Zelle der Beschriftung, «Intern»');
+  eq(G(cell('Klassifizierung*'), cell('* Intern')), 1, 'Tabelle: Wert mit demselben Zeichen ist keine Legende');
   eq(G(cell('GEHEIM')), 3, 'Tabelle: Zelle GEHEIM');
   eq(G(cell('INTERN'), cell('EXTERN')), null, 'Tabelle: «INTERN | EXTERN» ist kein Vermerk');
   for (const l of ['Vertraulich', 'intern', 'Die Angaben sind VERTRAULICH.', 'INTERN UND EXTERN', 'Klassifizierung vertraulicher Dokumente']) eq(G(l), null, 'Text: kein Vermerk «' + l + '»');
