@@ -2,8 +2,8 @@
   "version": "2.3.1",
   "date": "2026-12-31",
   "note": {
-    "de": "Sprachvergleich: Grosse Dokumente mit einem zusätzlichen Teil in einer Fassung werden richtig zugeordnet.",
-    "fr": "Comparaison linguistique : les grands documents dont une version contient une partie supplémentaire sont correctement mis en correspondance.",
-    "it": "Confronto linguistico: i documenti di grandi dimensioni con una parte supplementare in una versione sono abbinati correttamente."
+    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung und ordnet grosse Sprachvergleiche richtig zu.",
+    "fr": "Lectora reconnaît davantage de mentions de classification et compare mieux les grands documents.",
+    "it": "Lectora riconosce più indicazioni di classificazione e confronta meglio i documenti grandi."
   }
 }
