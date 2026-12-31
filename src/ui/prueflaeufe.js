@@ -108,15 +108,18 @@
   }
   async function readFiles(files, demo, opts) {
     const before = S.docs.slice(), profs = files.filter(isJsonFile);
+    // errs: Fehler dieses Laufs als Funktionen, die den Text in der Sprache der Oberfläche liefern (loadErrNote)
+    const errs = [];
     let ok = 0, ver = null;
     for (const file of files.filter(f => !isJsonFile(f))) {
       S.busy = t('docs.reading', { name: file.name }); render();
+      let doc = null;
       try {
-        if (file.size > MAX_BYTES) { snack(t('docs.err.big', { name: file.name })); continue; }
+        if (file.size > MAX_BYTES) { errs.push(() => t('docs.err.big', { name: file.name })); continue; }
         if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') await loadPdfJs();
         // Erst die Fortschrittsanzeige zeichnen lassen: das Lesen kann den Hauptthread eine Weile beanspruchen
         await nextPaint();
-        const doc = await DP.parse.parseFile(file);
+        doc = await DP.parse.parseFile(file);
         doc.demo = !!demo;
         // Auf GitHub Pages und im Artefakt: INTERN, VERTRAULICH und GEHEIM (und Entsprechungen) nie laden und nie prüfen (CL_BLOCK). Vor
         // der Fassungsrückfrage, damit auch «Neue Fassung laden» geschützt ist; ein verworfenes Dokument bleibt nirgends liegen.
@@ -132,20 +135,33 @@
           const m = versionCandidate(doc, before);
           if (m) { S.busy = null; render(); if (await askVersion(doc, m) === 'version') target = m.doc; }
         }
-        if (target) { const r = replaceVersion(target, doc); if (r) ver = r; continue; }
-        S.docs.push(doc); runRules(doc); ok++;
+        if (target) { const r = replaceVersion(target, doc); if (r.err) errs.push(r.err); else ver = r; continue; }
+        // Erst prüfen, dann ablegen: Wirft eine Regel, steht das Dokument sonst ohne Ergebnis als «Bestanden» in der Liste
+        runRules(doc); S.docs.push(doc); ok++;
         if (!S.cur) S.cur = doc.id;
       } catch (e) {
         // Ohne Endung .json, aber mit dem Inhalt eines Profils: als Profil behandeln statt als nicht unterstütztes Dokument
         if (e && e.message === 'unsupported' && file.size <= DP.profile.MAX_BYTES && DP.profile.looksLikeProfile(await file.text().catch(() => ''))) { profs.push(file); continue; }
         const m = e && e.message;
-        snack(t(m === 'unsupported' ? 'docs.err.unsupported' : m === 'xml' ? 'docs.err.xml' : m === 'empty' ? 'docs.err.empty' : m === 'unzip' ? 'docs.err.unzip' : 'docs.err.read', { name: file.name, mb: num(DP.parse.PART_MAX / 1048576) }));
+        const k = doc ? 'docs.err.check' : m === 'unsupported' ? 'docs.err.unsupported' : m === 'xml' ? 'docs.err.xml' : m === 'empty' ? 'docs.err.empty' : m === 'unzip' ? 'docs.err.unzip' : 'docs.err.read';
+        errs.push(() => t(k, { name: file.name, mb: num(DP.parse.PART_MAX / 1048576) }));
       }
     }
     S.busy = null; suggestPair();
+    // Fehler ersetzen den Hinweis des letzten Laufs; ein Lauf ohne Fehler räumt ihn weg, sobald etwas geladen ist
+    if (errs.length || ok || ver) S.loadErr = errs.length ? { list: errs, said: false } : null;
     if (ver) snack(t('ver.done', ver)); else if (ok) snack(tn('docs.added', ok));
     if (opts.focus) S.focus = [opts.focus];
     render();
+    if (errs.length) {
+      const note = $('view').querySelector('[data-fid="load-err"]');
+      if (note) note.scrollIntoView({ block: 'nearest' });
+      if (!ok && !ver) {
+        snack(errs.length === 1 ? errs[0]() : tn('docs.err.t', errs.length));
+        // Den Hinweis sagt role=alert an; dieselbe Meldung unten ist dann nur sichtbar, sonst hört man den Fehler doppelt
+        if (note) snackEl.setAttribute('aria-hidden', 'true');
+      }
+    }
     if (profs.length) loadProfileFile(profs[0], profs.slice(1));
   }
 

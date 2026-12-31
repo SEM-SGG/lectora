@@ -7,6 +7,17 @@
   function countsNode(c) {
     return h('span', { class: 'counts' }, ['error', 'warn', 'info'].map(s => h('span', { class: 'c-' + s + (c[s] ? '' : ' zero'), title: t('sev.' + s + '.n') }, icon(SEV_ICON[s], 'sm'), num(c[s]), h('span', { class: 'sr' }, ' ' + t('sev.' + s + '.n')))));
   }
+  /** Dateien, die sich nicht laden liessen, mit Grund: bleibt bis zum Schliessen oder bis zum nächsten erfolgreichen Laden (Dokumente
+      und Prüfansicht). role=alert nur beim ersten Zeichnen, sonst läse ein Screenreader den Hinweis nach jedem render() nochmals vor. */
+  function loadErrNote() {
+    const E = S.loadErr, MAX = 5; if (!E) return null;
+    const role = E.said ? null : 'alert'; E.said = true;
+    const li = (f) => h('li', null, f()), rest = E.list.slice(MAX);
+    return h('div', { class: 'notice err load-err', role, 'data-fid': 'load-err' }, icon('error_fill'),
+      h('div', { class: 'grow' }, h('p', null, h('b', null, tn('docs.err.t', E.list.length))), h('ul', null, E.list.slice(0, MAX).map(li)),
+        rest.length ? h('details', null, h('summary', { 'data-fid': 'd-load-err' }, tn('docs.err.more', rest.length), icon('expand_more', 'sm chev')), h('ul', null, rest.map(li))) : null),
+      iconBtn('close', t('upd.close'), () => { S.loadErr = null; S.focus = ['pick', 'chk-ver', '#view']; render(); }, { fid: 'load-err-x' }));
+  }
   function viewDocs() {
     const page = h('div', { class: 'page' });
     app(page, h('header', { class: 'page-head hero' }, h('h1', null, t('docs.h')), h('p', { class: 'lead' }, t('docs.lead'))));
@@ -31,7 +42,7 @@
         h('div', { class: 'web-note-acts' },
           h('a', { class: 'btn text sm', href: DOWNLOAD_URL, target: '_blank', rel: 'noopener noreferrer', 'data-fid': 'web-note-dl', 'data-tip': t('tip.webSave') }, icon('download', 'sm'), t('web.save')),
           h('a', { class: 'btn text sm', href: DOC_URL, target: '_blank', rel: 'noopener noreferrer', 'data-fid': 'web-note-doc', 'data-tip': t('tip.doc') }, icon('menu_book', 'sm'), t('help.doc'))))));
-    app(page, drop);
+    app(page, drop, loadErrNote());
     if (S.docs.length) {
       const list = h('div', { class: 'docs' });
       S.docs.forEach((d, i) => {
