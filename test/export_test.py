@@ -4,6 +4,8 @@ durchfallen. Schluss: «FEHLER: keine» (Exit-Code 0)."""
 import sys, os, base64, subprocess, tempfile, shutil, zipfile, re
 sys.path.insert(0, os.path.dirname(__file__))
 from engine_test import *
+from docx import Document
+from docx.oxml import parse_xml
 from ooxml_check import check as ooxml_check, roundtrip
 OUT = os.path.join(ROOT, 'test', 'out'); os.makedirs(OUT, exist_ok=True)
 serve(8768)
@@ -74,6 +76,31 @@ with sync_playwright() as pw:
         for e in missing[:3]: print('   fehlt:', e[:160])
         ev = ooxml_check(out)
         ok(not ev and marks == 0 and not missing and r['applied'] > 0, f'{n}: bereinigte Fassung ohne Markierungen von Lectora, mit allen Änderungen, Office-Prüfung ' + ('bestanden' if not ev else repr(ev[:3])))
+    # Änderungen, die sich nicht einsetzen lassen, gehen nicht still verloren: Der Vorschlag steht als Kommentar beim Absatz, der Text bleibt.
+    # Zwei Gründe: über die Grenze eines Hyperlinks, und Überschneidung mit einer schon eingesetzten Änderung
+    print('\n== Änderungen, die sich nicht einsetzen lassen')
+    d = Document(); d.add_paragraph('Die Sektion führt das Register.'); p = d.add_paragraph('Die Sektion prüft ')
+    p._p.append(parse_xml('<w:hyperlink xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:anchor="ziel"><w:r><w:t>die Unterlagen</w:t></w:r></w:hyperlink>')); p.add_run(' und legt sie danach ab.')
+    orig = os.path.join(OUT, 'nicht_einsetzbar.docx'); d.save(orig)
+    for mode in ('tracked', 'clean'):
+        r = pg.evaluate('''async ([b, mode]) => {
+          await loadDoc('nicht_einsetzbar.docx', b); const d = docs['nicht_einsetzbar.docx'];
+          const ch = (satz, alt, repl, fallback) => { const p = d.paras.find(p => p.text.includes(satz)), start = p.text.indexOf(alt); return { para: p.i, start, end: start + alt.length, repl, minimal: true, fallback }; };
+          const r = await DP.exporter.exportTracked(d, [ch('Register', 'führt', 'pflegt', 'VORSCHLAG eingesetzt'), ch('Register', 'Sektion führt', 'Stelle führt', 'VORSCHLAG überschnitten'), ch('Unterlagen', 'prüft die Unterlagen', 'kontrolliert die Akten', 'VORSCHLAG über den Hyperlink')],
+            [], { author: 'Lectora', initials: 'LE', mode });
+          const buf = new Uint8Array(await r.blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+          return { b64: btoa(s), applied: r.applied, failed: r.failed.map(c => c.fallback).sort(), comments: r.comments };
+        }''', [base64.b64encode(open(orig, 'rb').read()).decode(), mode])
+        out = os.path.join(OUT, f'nicht_einsetzbar_{mode}.docx'); open(out, 'wb').write(base64.b64decode(r['b64'])); z = zipfile.ZipFile(out)
+        W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+        text = lambda el: ''.join(t.text or '' for t in el.iter(W + 't'))
+        com = {c.get(W + 'id'): text(c) for c in parse_xml(z.read('word/comments.xml')).iter(W + 'comment')} if 'word/comments.xml' in z.namelist() else {}
+        # Kommentar beim Absatz: [Text des Absatzes, Kommentar]
+        at = sorted([text(p), com.get(c.get(W + 'id'))] for p in parse_xml(z.read('word/document.xml')).iter(W + 'p') for c in p.iter(W + 'commentReference'))
+        ok(r['applied'] == 1 and r['failed'] == ['VORSCHLAG über den Hyperlink', 'VORSCHLAG überschnitten'], f'{mode}: eine Änderung eingesetzt, zwei nicht ({r["applied"]}, {r["failed"]})')
+        ok(at == [['Die Sektion pflegt das Register.', 'VORSCHLAG überschnitten'], ['Die Sektion prüft die Unterlagen und legt sie danach ab.', 'VORSCHLAG über den Hyperlink']],
+           f'{mode}: nicht einsetzbare Änderungen als Kommentar beim Absatz, Text sonst unverändert {at}')
+        ev = ooxml_check(out, orig, 'Lectora') if mode == 'tracked' else ooxml_check(out); ok(not ev, f'{mode}: Office-Prüfung ' + ('bestanden' if not ev else repr(ev[:3])))
     rep = os.path.join(OUT, 'bericht.docx'); open(rep, 'wb').write(base64.b64decode(pg.evaluate(REP)))
     ev = ooxml_check(rep); tmp = tempfile.mkdtemp(); er = roundtrip(rep, tmp); shutil.rmtree(tmp, ignore_errors=True)
     ok(not ev and not er, 'Prüfbericht: Office-Prüfung, LibreOffice und python-docx ' + ('ohne Befund' if not (ev or er) else repr((ev + er)[:3])))

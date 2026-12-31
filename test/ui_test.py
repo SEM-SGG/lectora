@@ -312,6 +312,24 @@ def review_regressions(br, errors):
         print('Fix 3: Exportseite', name, '«Alle annehmen» → Fokus', fe); assert fe == 'dl-annot'
     pg.context.close()
 
+    # Entscheide überstehen jede neue Prüfung: Kriterium ausschalten, Parameter ändern, Profil laden (der Dialog sagt es ausdrücklich zu)
+    pg = page(); load(pg, ['weisung_de_flawed.docx']); pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(500); pg.click('[data-fid="bulk-all"]'); pg.wait_for_timeout(300)
+    pg.evaluate('DP.ui.findings().find(f => f.crit === "L03").dismissed = true')
+    dec = lambda: pg.evaluate('["accepted", "dismissed"].map(s => DP.ui.findings().filter(f => f[s]).map(f => f.crit + " " + f.start).join())')
+    cnt = lambda c: pg.evaluate(f'DP.ui.findings().filter(f => f.crit === "{c}").length')
+    d0 = dec(); n0 = len(d0[0].split(',')); print('Entscheide vor der neuen Prüfung:', n0, 'angenommen, ignoriert', d0[1]); assert n0 == 12 and d0[1].startswith('L03')
+    pg.evaluate('DP.state.critOpen = new Set(["lang"]); DP.ui.go("criteria")'); pg.wait_for_timeout(400)
+    def same(what):
+        d = dec(); n = len([x for x in d[0].split(',') if x]); print('   nach', what + ':', n, 'angenommen'); assert d == d0, f'{what}: {n0} angenommene Vorschläge, danach {n}; ignoriert {d0[1]!r}, danach {d[1]!r}'
+    # Die Zahl der Befunde ändert sich jeweils: Die Prüfung ist wirklich neu gelaufen
+    assert cnt('L06') == 2; pg.click('#sw-crit-L06', force=True); pg.wait_for_timeout(300); assert cnt('L06') == 0; same('Kriterium ausschalten')
+    l01 = cnt('L01'); pg.fill('#par-L01-note', '20'); pg.press('#par-L01-note', 'Enter'); pg.wait_for_timeout(300); assert cnt('L01') > l01, (l01, cnt('L01')); same('Parameter ändern')
+    pg.set_input_files('#profFile', {'name': 'profil.json', 'mimeType': 'application/json', 'buffer': json.dumps({'format': 'lectora-profil', 'schema': 1, 'name': 'Team', 'settings': {'off': ['L04'], 'params': {}}}).encode()})
+    pg.wait_for_selector('#dlg[open] [data-fid="prof-apply"]'); assert 'Entscheide zu unveränderten Befunden bleiben erhalten' in pg.inner_text('#dlg'); pg.click('[data-fid="prof-apply"]'); pg.wait_for_timeout(500)
+    assert [cnt('L04'), cnt('L06'), cnt('L01')] == [0, 2, l01]; same('Profil laden')
+    pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(400); assert re.search(r'\b12\s*angenommen', summ(pg)[2]), summ(pg)
+    pg.context.close()
+
     # Fix 9: «Sitzung leeren» setzt alles zurück; Schaltfläche auch ohne Dokument aktiv, wenn Einstellungen abweichen
     pg = page(); load(pg, ['weisung_de_demo.docx'])
     pg.evaluate('DP.ui.go("export")'); pg.wait_for_timeout(400)
