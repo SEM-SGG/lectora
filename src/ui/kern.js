@@ -42,7 +42,9 @@
     // Rückmeldung zu den Regeln: Textstellen beilegen (aus, bis die Person es ausdrücklich einschaltet)
     profile: null, profName: null, fbQuotes: false, profStd: null,
     // Vergleiche, die trotz offensichtlich verschiedener Dokumente gezeigt werden sollen (Kennung des Vergleichs → true)
-    cmpForce: {}
+    cmpForce: {},
+    // Dateien, die der letzte Lauf nicht laden konnte: {list: Texte als Funktionen, said: schon angesagt} (loadErrNote)
+    loadErr: null
   });
   const S = Object.assign({
     // versions: je Dokument die unmittelbar vorangehende Fassung für die Nachprüfung (nur Absatztexte und Befunde mit Entscheiden)
@@ -65,6 +67,6 @@
       S.critOpen.size > 0 || !!(F.sev || F.cat || F.hidden || F.rc) || !!S.profile || S.profName != null || S.fbQuotes || S.cmpOnly !== d.cmpOnly || S.cmpMode !== d.cmpMode || s.off.size > 0 || !!s.custom || !!s.termsText || s.terms.length > 0 || !!s.actsText || s.acts.length > 0 ||
       Object.keys(s.params).length > 0 || S.limit !== d.limit || S.rowLimit !== d.rowLimit || S.paraLimit !== d.paraLimit;
   }
-  const canClear = () => S.docs.length > 0 || settingsChanged();
+  const canClear = () => S.docs.length > 0 || !!S.loadErr || settingsChanged();
   function updateClear() { const b = $('clearBtn'); if (b) b.disabled = !canClear(); profStateRefresh(); }
 

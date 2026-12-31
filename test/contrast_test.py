@@ -110,6 +110,14 @@ def main(teil=None):
                 pg.evaluate('DP.state.btNote = null; DP.state.cmpOnly = true')
                 pg.click('[data-fid="aiBt-go"]'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(200); check(l + ' KI Zustimmung Rückübersetzung'); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                 pg.evaluate('DP.ui.go("docs")'); pg.wait_for_timeout(300); check(l + ' docs')
+                # Nicht geladene Dateien: Hinweis mit aufgeklapptem Rest, Fokusrahmen seiner Bedienelemente
+                pg.set_input_files('#file', [{'name': f'alt_{i}.doc', 'mimeType': 'application/msword', 'buffer': b'x'} for i in range(6)]); pg.wait_for_selector('[data-fid="load-err"]'); pg.click('[data-fid="d-load-err"]'); pg.wait_for_timeout(300); check(l + ' docs nicht geladen')
+                for fid, keys in (('d-load-err', ('Shift+Tab', 'Tab')), ('load-err-x', ('Shift+Tab', 'Tab'))):
+                    pg.focus(f'[data-fid="{fid}"]')
+                    for k in keys: pg.keyboard.press(k)
+                    r = pg.evaluate(FOCUS)
+                    if r or pg.evaluate('document.activeElement.dataset.fid') != fid: total.append(f'{w} {l} Fokus {fid}: {r or "nicht erreicht"}')
+                pg.click('[data-fid="load-err-x"]'); pg.wait_for_timeout(200)
                 # Rückfrage vor Verlust nicht exportierter Entscheide: Papierkorb, «Neue Fassung laden», Warnung in der Rückfrage zur Fassung
                 pg.evaluate('(() => { const f = DP.ui.findings(DP.state.docs[0]).find(f => f.fix && !f.accepted && !f.dismissed); window.__f = f; f.accepted = true; DP.ui.render(); })()')
                 pg.click('[data-fid^="rm-"]'); pg.wait_for_selector('#dlg[open] [data-fid="dec-go"]'); pg.wait_for_timeout(200); check(l + ' Rückfrage Entfernen'); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
