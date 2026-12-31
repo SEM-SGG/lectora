@@ -2,8 +2,8 @@
   "version": "2.3.1",
   "date": "2026-12-31",
   "note": {
-    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung und fragt nach, bevor Entscheide verloren gehen.",
-    "fr": "Lectora reconnaît davantage de mentions de classification et demande confirmation avant la perte de décisions.",
-    "it": "Lectora riconosce più indicazioni di classificazione e chiede conferma prima di perdere decisioni."
+    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung, ordnet grosse Sprachvergleiche richtig zu und fragt nach, bevor Entscheide verloren gehen.",
+    "fr": "Lectora reconnaît davantage de mentions de classification, compare mieux les grands documents et demande confirmation avant la perte de décisions.",
+    "it": "Lectora riconosce più indicazioni di classificazione, confronta meglio i documenti grandi e chiede conferma prima di perdere decisioni."
   }
 }
