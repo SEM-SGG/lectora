@@ -1,9 +1,9 @@
 {
-  "version": "2.3.0",
-  "date": "2026-12-29",
+  "version": "2.3.1",
+  "date": "2026-12-31",
   "note": {
-    "de": "Lectora erkennt Klassifizierungsvermerke an mehr Stellen, zum Beispiel in Wasserzeichen und im Folienmaster, und prüft Endnoten in Word.",
-    "fr": "Lectora reconnaît les mentions de classification à davantage d’endroits, par exemple dans les filigranes et le masque des diapositives, et contrôle les notes de fin dans Word.",
-    "it": "Lectora riconosce le indicazioni di classificazione in più punti, per esempio nelle filigrane e nello schema diapositiva, e verifica le note di chiusura in Word."
+    "de": "Lectora erkennt den Klassifizierungsvermerk auch nach «Klassifizierung*» mit Fussnotenzeichen und nach «Mention de classification».",
+    "fr": "Lectora reconnaît aussi la mention de classification après « Classification* » avec appel de note et après « Mention de classification ».",
+    "it": "Lectora riconosce l’indicazione di classificazione anche dopo «Classificazione*» con richiamo di nota e dopo «Mention de classification»."
   }
 }

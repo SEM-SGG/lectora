@@ -2,6 +2,15 @@
 
 Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ-MM-TT`; der Workflow `release` übernimmt den obersten Eintrag als Text der Veröffentlichung.
 
+## 2.3.1 – 2026-12-31
+
+Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls.
+
+### Behoben
+
+- Die Beschriftung vor dem Vermerk darf ein Fussnotenzeichen tragen, in der Metadatentabelle («Klassifizierung*» und «INTERN» in zwei Zellen) und in einer Zeile («Klassifizierung*: INTERN»), ebenso auf Französisch und Italienisch. Eine Legende zum Zeichen, die die Stufen aufzählt, gilt nicht als Wert der Tabelle.
+- «Mention de classification : …» zählt wie «Classification : …».
+
 ## 2.3.0 – 2026-12-29
 
 Lectora erkennt Klassifizierungsvermerke an mehr Stellen. Webseite und Artefakt sperren dadurch Dokumente, die sie bisher geladen haben.
