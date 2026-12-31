@@ -46,7 +46,7 @@
             h('span', { class: 'fmt ' + d.format, 'aria-hidden': 'true' }, icon(FMT_ICON[d.format])),
             h('div', { class: 'grow' }, h('div', { class: 'doc-name' }, d.name), h('div', { class: 'doc-meta' }, h('span', { class: 'swatch', 'aria-hidden': 'true' }), meta.join(' · '))),
             d.demo ? h('span', { class: 'tag demo' }, t('docs.demo.tag')) : null,
-            iconBtn('delete', t('docs.remove', { name: d.name }), () => removeDoc(d), { fid: 'rm-' + d.id })),
+            iconBtn('delete', t('docs.remove', { name: d.name }), () => confirmRemove(d), { fid: 'rm-' + d.id })),
           d.meta.classification ? h('div', { class: 'notice' }, icon('gpp_maybe'), h('span', null, t('docs.classif', { label: d.meta.classification.label }))) : null,
           v ? h('p', { class: 'doc-ver' }, icon('history', 'sm'), h('span', null, t('docs.ver', { n: v.n, name: v.name }))) : null,
           h('div', { class: 'fields' },

@@ -626,10 +626,11 @@ def werkzeug_ui(br, errors):
         pg.click(f'[data-fid="dis-{g}"]'); pg.wait_for_timeout(200)
         pg.click(f'[data-fid="fa-{d}"]'); pg.wait_for_timeout(200); pg.click('[data-fid="acc-' + tt + '"]'); pg.wait_for_timeout(200)
         pg.click('[data-fid="f-hidden"]'); pg.wait_for_timeout(200); pg.fill(f'[data-fid="fan-{d}"]', 'DSB ist amtsbekannt')
-        # Neue Fassung über «Neue Fassung laden» auf der Dokumentkarte (keine Rückfrage: das Ziel ist bekannt)
+        # Neue Fassung über «Neue Fassung laden» auf der Dokumentkarte (keine Frage nach dem Ziel, nur die nach den nicht exportierten Entscheiden)
         pg.evaluate('DP.ui.go("docs")'); pg.wait_for_timeout(300)
         with pg.expect_file_chooser() as fc: pg.click(f'[data-fid="ver-{did}"]')
-        fc.value.set_files(os.path.join(FX, 'weisung_de_demo_v2.docx')); pg.wait_for_function('!DP.state.busy && DP.state.docs[0].name === "weisung_de_demo_v2.docx"', timeout=20000); pg.wait_for_timeout(400)
+        fc.value.set_files(os.path.join(FX, 'weisung_de_demo_v2.docx')); pg.wait_for_selector('#dlg[open] [data-fid="dec-go"]', timeout=20000); assert pg.evaluate('DP.state.docs[0].name') == 'weisung_de_demo.docx'; pg.click('[data-fid="dec-go"]')
+        pg.wait_for_function('!DP.state.busy && DP.state.docs[0].name === "weisung_de_demo_v2.docx"', timeout=20000); pg.wait_for_timeout(400)
         sn = pg.inner_text('#snacks'); print('Nachprüfung', w, 'px:', sn); assert '3 erledigt, 8 geblieben, 1 neu' in sn and pg.evaluate('DP.state.docs.length') == 2 and focus(pg) == f'ver-{did}'
         assert pg.evaluate(f'[DP.state.docs[0].id, DP.state.versions["{did}"].name, DP.state.docs[0].buffer instanceof ArrayBuffer, !!DP.state.versions["{did}"].buffer]') == [did, 'weisung_de_demo.docx', True, False]
         assert 'Fassung 2 · Nachprüfung gegenüber «weisung_de_demo.docx»' in pg.inner_text('.doc .doc-ver')
@@ -847,9 +848,101 @@ def ausbau_ui(br, errors):
     assert rows == 300 and pg.query_selector('[data-fid="more-r"]') and ms < 1500
     pg.click('[data-fid="more-r"]'); pg.wait_for_timeout(300); assert pg.evaluate('document.querySelectorAll(".segs.tri .seg-row").length') > 300
     ctx.close()
+# ---------- Rückfrage vor dem Entfernen und vor einer neuen Fassung, solange Entscheide nicht exportiert sind (Screenshots v1440_*, v375_*) ----------
+def rueckfrage_ui(br, errors):
+    def check(ok, msg):
+        if not ok: errors.append('Rückfrage Entscheide: ' + msg); print('  FEHLER', msg)
+    dlg = lambda pg: pg.inner_text('#dlg') if pg.evaluate('document.getElementById("dlg").open') else None
+    focus = lambda pg: pg.evaluate('document.activeElement.getAttribute("data-fid") || "#" + document.activeElement.id')
+    # Entscheide des ersten Dokuments: [Kennung, Name, angenommen]
+    state = lambda pg: pg.evaluate('DP.state.docs.map(d => [d.id, d.name, DP.ui.findings(d).filter(f => DP.ui.stOf(f) === "accepted").length])')
+    def docs(pg): pg.evaluate('DP.ui.go("docs")'); pg.wait_for_timeout(250)
+    def accept(pg, k=0):
+        pg.evaluate(f'DP.state.cur = DP.state.docs[{k}].id; DP.ui.go("check")'); pg.wait_for_timeout(400); pg.click('[data-fid="bulk-all"]'); pg.wait_for_timeout(300); docs(pg)
+    def version(pg, fid, name):
+        with pg.expect_file_chooser() as fc: pg.click(f'[data-fid="{fid}"]')
+        fc.value.set_files(os.path.join(FX, name)); pg.wait_for_function('document.getElementById("dlg").open || (!DP.state.busy && document.querySelector("#snacks .snack:not(.out)"))', timeout=20000); pg.wait_for_timeout(300)
+    def shot(pg, w, name): pg.screenshot(path=os.path.join(SHOTS, f'v{w}_{name}.png'))
+    for w, h in ((1440, 900), (375, 812)):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, locale='de-CH'); pg = ctx.new_page(); pg.add_init_script(MOCK)
+        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        pg.goto(url(8770) + '/dist-local/index.html'); pg.wait_for_timeout(400)
+        def load(names, n):
+            pg.set_input_files('#file', [os.path.join(FX, x) for x in names]); pg.wait_for_function(f'DP.state.docs.length === {n} && !DP.state.busy', timeout=30000); pg.wait_for_timeout(200)
+        # Ohne Entscheid: kein Dialog, weder beim Entfernen noch bei einer neuen Fassung
+        load(['weisung_de_flawed.docx'], 1)
+        version(pg, 'ver-d1', 'weisung_de_flawed.docx'); check(dlg(pg) is None and pg.evaluate('DP.state.versions.d1.n') == 2, f'{w}: neue Fassung ohne Entscheid braucht keine Rückfrage')
+        pg.click('[data-fid="rm-d1"]'); pg.wait_for_timeout(250); check(dlg(pg) is None and state(pg) == [], f'{w}: Entfernen ohne Entscheid braucht keine Rückfrage')
+        # Papierkorb: Rückfrage; Abbrechen (Knopf, Escape) behält alles, der Fokus kehrt auf den Papierkorb zurück
+        load(['weisung_de_flawed.docx'], 1); accept(pg); s0 = state(pg); did = s0[0][0]; rm, ver = 'rm-' + did, 'ver-' + did
+        check(s0[0][2] > 0, f'{w}: Ausgangslage mit angenommenen Vorschlägen {s0}')
+        for how in ('dec-cancel', 'Escape'):
+            pg.click(f'[data-fid="{rm}"]'); pg.wait_for_timeout(300); tx = dlg(pg)
+            check(tx is not None and 'noch nicht exportiert' in tx and state(pg) == s0, f'{w}: Papierkorb mit Entscheiden fragt nach: {tx!r} {state(pg)}')
+            if tx is None: ctx.close(); return
+            check(focus(pg) == 'dec-cancel', f'{w}: Autofokus auf «Abbrechen» ({focus(pg)})')
+            if how == 'Escape': pg.keyboard.press('Escape')
+            else: pg.click('[data-fid="dec-cancel"]')
+            pg.wait_for_timeout(300); check(dlg(pg) is None and state(pg) == s0 and focus(pg) == rm, f'{w}: {how} behält Dokument und Entscheide, Fokus auf dem Papierkorb ({state(pg)}, {focus(pg)})')
+        # Wird die Ansicht unter dem offenen Dialog neu gezeichnet (Ende eines KI-Laufs), geht der Fokus trotzdem nicht verloren
+        pg.click(f'[data-fid="{rm}"]'); pg.wait_for_timeout(200); pg.evaluate('DP.ui.render()'); pg.click('[data-fid="dec-cancel"]'); pg.wait_for_timeout(300); check(focus(pg) == rm, f'{w}: Fokus nach neu gezeichneter Ansicht ({focus(pg)})')
+        for l in ('de', 'fr'):
+            pg.evaluate(f'DP.ui.setLang("{l}")'); pg.click(f'[data-fid="{rm}"]'); pg.wait_for_timeout(300); shot(pg, w, f'01_entfernen_{l}'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        pg.evaluate('DP.ui.setLang("de")')
+        # «Neue Fassung laden»: Rückfrage nach dem Lesen; Abbrechen lädt die neue Datei nicht. Von der Karte und aus der Prüfung
+        for how, fid in (('dec-cancel', ver), ('Escape', ver), ('dec-cancel', 'chk-ver')):
+            if fid == 'chk-ver': pg.evaluate('DP.ui.go("check")'); pg.wait_for_timeout(400)
+            version(pg, fid, 'weisung_de_flawed.docx'); tx = dlg(pg) or ''
+            check('noch nicht exportiert' in tx and 'wird nicht geladen' in tx and focus(pg) == 'dec-cancel' and state(pg) == s0, f'{w}: neue Fassung ({fid}) fragt nach: {tx!r}')
+            if how == 'Escape': pg.keyboard.press('Escape')
+            else: pg.click('[data-fid="dec-cancel"]')
+            pg.wait_for_timeout(400); check(dlg(pg) is None and state(pg) == s0 and not pg.evaluate(f'!!DP.state.versions["{did}"] || !!DP.state.busy') and focus(pg) == fid, f'{w}: {how} behält die bisherige Fassung, Fokus auf {fid} ({state(pg)}, {focus(pg)})')
+        docs(pg)
+        for l in ('de', 'fr'):
+            pg.evaluate(f'DP.ui.setLang("{l}")'); version(pg, ver, 'weisung_de_flawed.docx'); shot(pg, w, f'02_neue_fassung_{l}'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        pg.evaluate('DP.ui.setLang("de")')
+        # Falsche Sprache: abgewiesen, ohne unnötige Rückfrage
+        version(pg, ver, 'weisung_it_clean.docx'); check(dlg(pg) is None and 'dieselbe Sprache' in pg.inner_text('#snacks') and state(pg) == s0, f'{w}: falsche Sprache ohne Rückfrage abgewiesen')
+        # Weg über askVersion: Der Dialog nennt die Folge selbst; Escape lädt die Datei daneben und behält die Entscheide
+        for l in ('fr', 'de'):
+            pg.evaluate(f'DP.ui.setLang("{l}")'); pg.set_input_files('#file', [os.path.join(FX, 'weisung_de_flawed.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="ver-version"]'); pg.wait_for_timeout(200)
+            shot(pg, w, f'03_rueckfrage_fassung_{l}'); check(pg.query_selector('#dlg [data-fid="dec-warn"]') is not None and focus(pg) == 'ver-separate', f'{w} {l}: Rückfrage zur Fassung warnt vor nicht exportierten Entscheiden')
+            pg.keyboard.press('Escape'); pg.wait_for_function('!DP.state.busy && DP.state.docs.length === 2'); pg.wait_for_timeout(200)
+            check(state(pg)[0] == s0[0], f'{w} {l}: als eigenes Dokument geladen, Entscheide bleiben {state(pg)}')
+            pg.click(f'[data-fid="rm-{state(pg)[1][0]}"]'); pg.wait_for_timeout(250); check(dlg(pg) is None and state(pg) == s0, f'{w} {l}: das zweite Dokument ohne Entscheid geht ohne Rückfrage')
+        pg.set_input_files('#file', [os.path.join(FX, 'weisung_de_flawed.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="ver-version"]'); pg.click('[data-fid="ver-version"]'); pg.wait_for_timeout(600)
+        check(dlg(pg) is None and pg.evaluate(f'DP.state.versions["{did}"].n') == 2 and state(pg)[0][2] == 0, f'{w}: «Als neue Fassung prüfen» ersetzt ohne zweite Rückfrage')
+        # Fortfahren ersetzt
+        accept(pg); version(pg, ver, 'weisung_de_flawed.docx'); check(dlg(pg) is not None, f'{w}: Rückfrage auch bei der nächsten Fassung'); pg.click('[data-fid="dec-go"]'); pg.wait_for_timeout(600)
+        check(dlg(pg) is None and pg.evaluate(f'DP.state.versions["{did}"].n') == 3 and state(pg)[0][2] == 0 and focus(pg) == ver, f'{w}: Fortfahren ersetzt die Fassung ({state(pg)}, {focus(pg)})')
+        # Nach dem Export keine Rückfrage; ein weiterer Entscheid danach fragt wieder
+        def export(): pg.evaluate('DP.ui.go("export")'); pg.wait_for_timeout(400); n = pg.evaluate('window.__saved.length'); pg.click('[data-fid="dl-rep"]'); pg.wait_for_function(f'window.__saved.length > {n}'); pg.wait_for_timeout(200); docs(pg)
+        accept(pg); export()
+        pg.set_input_files('#file', [os.path.join(FX, 'weisung_de_flawed.docx')]); pg.wait_for_selector('#dlg[open] [data-fid="ver-version"]'); check(pg.query_selector('#dlg [data-fid="dec-warn"]') is None, f'{w}: Rückfrage zur Fassung nach dem Export ohne Warnung'); pg.click('[data-fid="ver-version"]'); pg.wait_for_timeout(500)
+        accept(pg); export(); version(pg, ver, 'weisung_de_flawed.docx'); check(dlg(pg) is None and pg.evaluate(f'DP.state.versions["{did}"].n') == 5, f'{w}: neue Fassung nach dem Export ohne Rückfrage')
+        accept(pg); export(); pg.evaluate('DP.ui.findings(DP.state.docs[0]).find(f => !f.fix && !f.dismissed).dismissed = true')
+        pg.click(f'[data-fid="{rm}"]'); pg.wait_for_timeout(250); check(dlg(pg) is not None, f'{w}: Entscheid nach dem Export fragt wieder'); pg.keyboard.press('Escape'); pg.wait_for_timeout(250); export()
+        pg.click(f'[data-fid="{rm}"]'); pg.wait_for_timeout(250); check(dlg(pg) is None and state(pg) == [], f'{w}: Entfernen nach dem Export ohne Rückfrage')
+        # Fortfahren entfernt; Fokus auf dem nächsten Dokument
+        load(['weisung_de_demo.docx', 'weisung_fr_errors.docx'], 2); accept(pg); a, b = [x[0] for x in state(pg)]
+        pg.click(f'[data-fid="rm-{a}"]'); pg.wait_for_timeout(250); pg.click('[data-fid="dec-go"]'); pg.wait_for_timeout(400)
+        check(dlg(pg) is None and [x[0] for x in state(pg)] == [b] and focus(pg) == 'rm-' + b, f'{w}: Fortfahren entfernt das Dokument, Fokus auf dem nächsten ({state(pg)}, {focus(pg)})')
+        # Referenz eines Vergleichs: Mit ihr entfallen die Vergleichsbefunde der Zielfassung samt Entscheiden
+        load(['weisung_de_demo.docx'], 2); ref = state(pg)[1][0]
+        pg.evaluate(f'DP.state.ref = "{ref}"; DP.state.tgt = "{b}"; DP.ui.go("compare")'); pg.wait_for_timeout(400); docs(pg)
+        pg.evaluate(f'DP.ui.findings(DP.state.docs[0]).find(f => !(f.refDoc)).dismissed = true')
+        cmp_n = pg.evaluate(f'DP.state.cmp["{ref}>{b}"].findings.length'); check(cmp_n > 0, f'{w}: Vergleich mit Befunden ({cmp_n})')
+        pg.evaluate(f'DP.state.cmp["{ref}>{b}"].findings[0].dismissed = true; DP.ui.render()')
+        pg.click(f'[data-fid="rm-{ref}"]'); pg.wait_for_timeout(250); tx = dlg(pg) or ''; shot(pg, w, '04_entfernen_referenz_de')
+        check('Vergleich mit «weisung_fr_errors.docx»' in tx and 'Zu «weisung_de_demo.docx» gibt es' not in tx, f'{w}: Entfernen der Referenz nennt die Entscheide aus dem Vergleich: {tx!r}'); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+        pg.evaluate(f'DP.state.cmp["{ref}>{b}"].findings[0].dismissed = false; DP.ui.render()')
+        pg.click(f'[data-fid="rm-{ref}"]'); pg.wait_for_timeout(250); check(dlg(pg) is None and len(state(pg)) == 1, f'{w}: Referenz ohne Entscheide aus dem Vergleich geht ohne Rückfrage')
+        ctx.close()
+    print('Rückfrage vor Verlust nicht exportierter Entscheide geprüft (1440 und 375 px)')
+
 def weitere(br, errors):
     """Abläufe mit eigenen Seiten, unabhängig vom Hauptablauf."""
-    for f in (werkzeug_ui, ausbau_ui, review_regressions, carbon_shots, carbon_checks, beta_header): f(br, errors)
+    for f in (werkzeug_ui, rueckfrage_ui, ausbau_ui, review_regressions, carbon_shots, carbon_checks, beta_header): f(br, errors)
 
 def run(teil=None):
     """teil: 'haupt' (Hauptablauf in einer Sitzung), 'weitere' (übrige Abläufe) oder nichts (beides)."""

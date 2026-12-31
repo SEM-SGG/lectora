@@ -12,7 +12,7 @@ Eine einzelne HTML-Seite, die Verwaltungsdokumente (Word, PDF, PowerPoint) auf D
 
 ## Harte Regeln
 
-- **Keine Speicherung.** Dokumente und alles daraus leben nur im Arbeitsspeicher. Kein localStorage, sessionStorage, IndexedDB, keine Cookies, kein Server. Eine Datei, die die Person ausdrücklich speichert, ist erlaubt. Gegen Verlust warnt der Browser beim Verlassen, solange Entscheide nicht exportiert sind (`beforeunload`, `unexported` in `src/ui/befunde.js`).
+- **Keine Speicherung.** Dokumente und alles daraus leben nur im Arbeitsspeicher. Kein localStorage, sessionStorage, IndexedDB, keine Cookies, kein Server. Eine Datei, die die Person ausdrücklich speichert, ist erlaubt. Gegen Verlust warnt der Browser beim Verlassen, solange Entscheide nicht exportiert sind (`beforeunload`, `unexported` in `src/ui/befunde.js`); vor dem Entfernen eines Dokuments und vor einer neuen Fassung fragt Lectora selbst (`unexportedDoc`, `askLoss` in `src/ui/nachpruefung.js`).
 - **Keine Netzwerkaufrufe aus dem Seitencode** (kein fetch, XHR, WebSocket, keine externen Bilder oder Schriften). Ausnahmen, und nur diese:
   - die Bibliotheken der Artefakt-Ausgabe von cdnjs mit Integritätsprüfung (Logik in `build.mjs`; eine neue Bibliothek braucht dort Version, Adresse und SHA-512-Wert)
   - die Versionsabfrage der Offline-Ausgabe in `src/update.js` (eine Datei auf GitHub Pages, feste Adresse, von der CSP genau so erlaubt)
