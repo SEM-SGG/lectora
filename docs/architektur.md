@@ -39,6 +39,8 @@ Es gibt keinen Speicher im Browser (kein localStorage, kein sessionStorage, kein
 
 **Warnung vor dem Verlassen:** `decSig(doc)` fasst die Entscheide eines Dokuments zu einer Zeichenfolge zusammen (jeder Befund, der nicht offen ist, als Fehlalarm markiert ist oder einen bearbeiteten Vorschlag trägt). `save()` merkt sich diesen Stand in `EXPORTED` (WeakMap, nur im Arbeitsspeicher), sobald ein Export dieses Dokuments gespeichert ist: Word mit Änderungen, bereinigte Fassung, Prüfbericht, PDF oder PowerPoint mit Kommentaren. Ein Listener für `beforeunload` ruft `preventDefault()`, wenn ein Dokument Entscheide trägt, die vom gemerkten Stand abweichen; der Browser zeigt dann seinen eigenen Dialog. Er fragt nur, wenn die Person mit der Seite gearbeitet hat (Nutzeraktivierung), und nie, wenn er einen Tab im Hintergrund verwirft. Ob der eingebettete Rahmen der Artefakt-Ausgabe auf claude.ai den Dialog zeigen darf, bestimmt die Plattform (Sandbox); das ist nicht geprüft.
 
+**Rückfrage vor dem Entfernen und vor einer neuen Fassung:** Trägt ein Dokument nicht exportierte Entscheide (`unexportedDoc`), fragt `askLoss`, bevor der Papierkorb es entfernt (`confirmRemove`) oder «Neue Fassung laden» es ersetzt (`readFiles`, nach der Sperre für klassifizierte Dokumente und nur bei passender Sprache). Beim Entfernen zählen auch Entscheide zu Befunden aus Vergleichen, deren Referenz das Dokument ist (`unexportedCmps`). Erkennt Lectora eine neue Fassung selbst, warnt die Rückfrage `askVersion` im selben Dialog.
+
 `render()` baut die aktuelle Ansicht neu auf. `h()` erzeugt Elemente, `t()` holt Texte. Bedienelemente tragen ein `data-fid`, über das Tests und die Fokusführung sie finden.
 
 ## Ausgaben

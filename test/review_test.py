@@ -140,10 +140,14 @@ with sync_playwright() as pw:
     check('«INTERN»' in t and ndocs() == 2, 'Artefakt: abgelegte Datei mit INTERN → Sperrdialog, nicht geladen')
     # «Neue Fassung laden»: eine Fassung mit Vermerk ersetzt das geladene Dokument nicht
     did = pg.evaluate('DP.state.docs.find(d => d.name === "klassif_keine.docx").id')
+    # Mit einem nicht exportierten Entscheid: Die Sperre kommt vor der Rückfrage zu den Entscheiden und als einziger Dialog
+    check(pg.evaluate(f'(() => {{ const f = DP.ui.findings(DP.state.docs.find(d => d.id === "{did}"))[0]; if (f) f.dismissed = true; return !!f; }})()'), 'Artefakt: Entscheid am geladenen Dokument')
     with pg.expect_file_chooser() as fc: pg.click(f'[data-fid="ver-{did}"]')
     fc.value.set_files(os.path.join(FX, 'klassif_vertraulich_fuss.docx')); t, _ = blocked(); close_block()
     check('«VERTRAULICH»' in t and pg.evaluate(f'DP.state.docs.some(d => d.id === "{did}" && d.name === "klassif_keine.docx") && Object.keys(DP.state.versions).length === 0'),
           'Artefakt: neue Fassung mit VERTRAULICH → Sperrdialog, die geladene Fassung bleibt')
+    pg.wait_for_timeout(300); check(pg.query_selector('#dlg[open]') is None and pg.evaluate(f'DP.ui.findings(DP.state.docs.find(d => d.id === "{did}"))[0].dismissed'),
+          'Artefakt: nach dem Sperrdialog keine Rückfrage zu Entscheiden, der Entscheid bleibt')
     pg.context.close()
 
     # Zweite Sicherung: KI-Funktionen sperren ein geladenes Dokument, das (wie eine später geladene Fassung) einen Vermerk trägt

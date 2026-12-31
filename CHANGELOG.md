@@ -2,6 +2,14 @@
 
 Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ-MM-TT`; der Workflow `release` übernimmt den obersten Eintrag als Text der Veröffentlichung.
 
+## 2.3.1 – 2026-12-31
+
+Lectora fragt nach, bevor Entscheide verloren gehen, die noch nicht exportiert sind.
+
+### Behoben
+
+- Der Papierkorb am Dokument und «Neue Fassung laden» verwarfen nicht exportierte Entscheide ohne Rückfrage. Neu fragt Lectora vorher nach; «Abbrechen» behält das Dokument mit seinen Entscheiden. Beim Entfernen gilt das auch für Entscheide zu Befunden aus einem Vergleich, dessen Referenz das Dokument ist. Erkennt Lectora eine Datei selbst als mögliche neue Fassung, steht die Warnung in dieser Rückfrage. Ohne Entscheide und nach dem Export erscheint keine Rückfrage.
+
 ## 2.3.0 – 2026-12-29
 
 Lectora erkennt Klassifizierungsvermerke an mehr Stellen. Webseite und Artefakt sperren dadurch Dokumente, die sie bisher geladen haben.
