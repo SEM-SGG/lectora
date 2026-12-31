@@ -4,13 +4,14 @@ Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ
 
 ## 2.3.1 – 2026-12-31
 
-Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls. Der Sprachvergleich ordnet grosse Dokumente auch dann richtig zu, wenn eine Fassung einen zusätzlichen Teil hat.
+Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls. Der Sprachvergleich ordnet grosse Dokumente auch dann richtig zu, wenn eine Fassung einen zusätzlichen Teil hat. Lectora fragt nach, bevor Entscheide verloren gehen, die noch nicht exportiert sind.
 
 ### Behoben
 
 - Die Beschriftung vor dem Vermerk darf ein Fussnotenzeichen tragen, in der Metadatentabelle («Klassifizierung*» und «INTERN» in zwei Zellen) und in einer Zeile («Klassifizierung*: INTERN»), ebenso auf Französisch und Italienisch. Eine Legende zum Zeichen, die die Stufen aufzählt, gilt nicht als Wert der Tabelle.
 - «Mention de classification : …» zählt wie «Classification : …».
 - Sprachvergleich: Hatte bei grossen Dokumenten (ab rund 1700 Absätzen je Fassung) eine Fassung einen zusätzlichen Teil, zum Beispiel einen Anhang, ordnete Lectora viele Absätze falsch zu und meldete hunderte Abweichungen, die es nicht gab. Lectora erweitert die Suche jetzt, bis der zusätzliche Teil Platz hat; der Vergleich solcher Dokumente dauert dadurch länger. Bei sehr grossen Dokumenten (über rund 5000 Absätze je Fassung) ist die Erweiterung begrenzt; ein sehr langer zusätzlicher Teil kann dort weiterhin falsche Zuordnungen ergeben.
+- Der Papierkorb am Dokument und «Neue Fassung laden» verwarfen nicht exportierte Entscheide ohne Rückfrage. Neu fragt Lectora vorher nach; «Abbrechen» behält das Dokument mit seinen Entscheiden. Beim Entfernen gilt das auch für Entscheide zu Befunden aus einem Vergleich, dessen Referenz das Dokument ist. Erkennt Lectora eine Datei selbst als mögliche neue Fassung, steht die Warnung in dieser Rückfrage. Ohne Entscheide und nach dem Export erscheint keine Rückfrage.
 
 ## 2.3.0 – 2026-12-29
 

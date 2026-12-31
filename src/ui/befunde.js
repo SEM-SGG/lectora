@@ -7,14 +7,20 @@
     return out;
   }
   const cmpShown = (c) => !c.stats.mismatch || !!S.cmpForce[c.id];
-  /* ---------- Warnung vor dem Verlassen: Entscheide, die seit dem letzten Export nicht exportiert sind ----------
+  /* ---------- Warnung vor Verlust: Entscheide, die seit dem letzten Export nicht exportiert sind ----------
      Ein Entscheid ist jeder Befund, der nicht offen ist (angenommen, abgelehnt, ignoriert, Fehlalarm) oder einen bearbeiteten Vorschlag
      trägt. EXPORTED hält je Dokument den Stand beim letzten Export (Word, bereinigte Fassung, Prüfbericht, PDF oder PowerPoint mit
-     Kommentaren). Nur im Arbeitsspeicher; «Sitzung leeren» und das Entfernen eines Dokuments nehmen seine Entscheide mit. */
+     Kommentaren). Nur im Arbeitsspeicher. Beim Verlassen der Seite warnt der Browser (beforeunload); vor dem Entfernen eines Dokuments
+     und vor einer neuen Fassung fragt askLoss (nachpruefung.js). */
   const EXPORTED = new WeakMap();
-  const decSig = (doc) => findingsOf(doc).filter(f => stOf(f) !== 'open' || f.fa || (f.fix && f.fix.orig != null))
+  const decided = (list) => list.filter(f => stOf(f) !== 'open' || f.fa || (f.fix && f.fix.orig != null));
+  const decSig = (doc) => decided(findingsOf(doc))
     .map(f => f.id + ':' + stOf(f) + (f.fa ? ':fa' : '') + (f.fix && f.fix.orig != null ? ':' + f.fix.repl : '')).sort().join('|');
-  const unexported = () => S.docs.some(d => { const sig = decSig(d); return sig !== '' && sig !== EXPORTED.get(d); });
+  const unexportedDoc = (d) => { const sig = decSig(d); return sig !== '' && sig !== EXPORTED.get(d); };
+  const unexported = () => S.docs.some(unexportedDoc);
+  /** Zielfassungen, deren Vergleich mit doc als Referenz nicht exportierte Entscheide trägt (beim Entfernen von doc entfällt der Vergleich). */
+  const unexportedCmps = (doc) => Object.keys(S.cmp).filter(id => S.cmp[id].ref === doc.id && cmpShown(S.cmp[id]) && decided(S.cmp[id].findings.concat(extraOf(id))).length)
+    .map(id => docById(S.cmp[id].tgt)).filter(d => d && unexportedDoc(d));
   /** Hinweis über dem Vergleich: die Dokumente entsprechen einander offensichtlich nicht (DP.align: Zuordnung und Anker schwach). */
   function mismatchNote(c) {
     const ref = docById(c.ref), tgt = docById(c.tgt);
