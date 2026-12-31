@@ -191,7 +191,10 @@
     { level: 2, label: 'VERTRAULICH', re: /^(?:vertraulich|confidentiel(?:le)?|confidenziale|confidential)$/i },
     { level: 1, label: 'INTERN', re: /^(?:intern|interne|interno|ad uso interno|uso interno|internal)$/i }
   ];
-  const CL_PREFIX = /^(?:klassifi(?:zierung|kation)(?:svermerk|sstufe)?|classification|classificazione|livello di classificazione)(?:\s*[:：]\s*|\s+)/i;
+  /** Beschriftung vor dem Vermerk, wahlweise mit Fussnotenzeichen («Klassifizierung*», «Klassifizierung¹», «Klassifizierung 1)»).
+      Gemeinsamer Anfang von CL_PREFIX (Beschriftung und Wert in einer Zeile) und CL_LABEL (Beschriftung allein); Gruppe 1: das Zeichen. */
+  const CL_NAME = '^(?:klassifi(?:zierung|kation)(?:svermerk|sstufe)?|(?:mention de )?classification|classificazione|livello di classificazione)(?:\\s*(\\*+|[¹²³]+|\\d\\)))?';
+  const CL_PREFIX = new RegExp(CL_NAME + '(?:\\s*[:：]\\s*|\\s+)', 'i');
   /** Letztes Wort eines kurzen Teils ganz in Grossbuchstaben (höchstens drei Wörter, getrennt an Leerzeichen und Bindestrichen). */
   const CAPS_END = /^(?:intern|internal|vertraulich|geheim|confidentiel(?:le)?|confidenziale|confidential|secret|segreto)$/i;
   function capsEnd(t) {
@@ -235,18 +238,22 @@
         - eine ganze Zeile, die aus dem Vermerk in Grossbuchstaben besteht (in Tabellenzellen erst ab VERTRAULICH: «INTERN | EXTERN» ist eine
           häufige Tabelle)
         - eine Zeile «Klassifizierung: …» mit Vermerk
-        - der Absatz nach einer Zeile, die nur «Klassifizierung» heisst (Metadatentabelle: Beschriftung und Wert in zwei Zellen) */
-  const CL_LABEL = /^(?:klassifi(?:zierung|kation)(?:svermerk|sstufe)?|classification|mention de classification|classificazione|livello di classificazione)\s*:?$/i;
+        - der Absatz nach einer Zeile, die nur «Klassifizierung» heisst, auch mit Fussnotenzeichen (Metadatentabelle: Beschriftung und
+          Wert in zwei Zellen). Eine Legende zum selben Zeichen, die mehrere Stufen aufzählt («* nicht klassifiziert, INTERN, …»), ist nicht
+          der Wert; dann zählt der Absatz danach */
+  const CL_LABEL = new RegExp(CL_NAME + '\\s*:?$', 'i');
+  const isLegend = (line, mark) => !!mark && line.startsWith(mark) && CLASSIF.filter(c => line.split(/[\s,;|\/]+/).some(w => c.re.test(w))).length >= 2;
   function findClassificationIn(paras) {
-    let best = null, label = false;
+    let best = null, label = null;
     const take = (c) => { if (c && (!best || c.level > best.level)) best = c; };
     for (const p of paras) for (const raw of String(p.text || '').split('\n')) {
       const line = raw.replace(/[\u00a0\u202f]/g, ' ').trim(); if (!line) continue;
-      if (line.length > 160) { label = false; continue; }
+      if (line.length > 160) { label = null; continue; }
       const own = !/[|·•\/;,\t]/.test(line);
+      if (label && !own && isLegend(line, label[1])) continue;
       if (label || (CL_PREFIX.test(line) && /[:：]/.test(line))) take(findClassification([line]));
       else if (own && line === line.toUpperCase()) { const c = findClassification([line]); if (c && (c.level >= 2 || p.kind !== 'cell')) take(c); }
-      label = CL_LABEL.test(line);
+      label = CL_LABEL.exec(line);
     }
     return best;
   }
