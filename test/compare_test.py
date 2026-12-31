@@ -34,6 +34,22 @@ with sync_playwright() as pw:
       return [rows.length, flat('a') === a.paras.map(p => p.i).join(), flat('b1') === b.paras.map(p => p.i).join(), flat('b2') === c.paras.map(p => p.i).join(), rows.filter(r => !r.b1.length).length]; }''')
     print('Synopse Demo: Zeilen', j[0], '| Abdeckung Referenz/FR/IT', j[1:4], '| Zeilen ohne FR', j[4])
     if not all(j[1:4]) or j[4] != 1: bad.append('join3')
+    # Grosse Dokumente: Ein zusätzlicher Teil am Anfang oder Schluss einer Fassung schiebt den Weg aus dem Band um die Diagonale
+    # (DP.align, ganze Tabelle nur bis rund 1730 Absätze je Fassung). Jeder gemeinsame Absatz gehört trotzdem zu seinem Gegenstück.
+    for name, von, bis, ref in [('300 am Anfang der Zielfassung', -300, 2600, False), ('200 am Schluss der Zielfassung', 0, 2800, False),
+                                ('300 am Anfang der Referenz', -300, 2600, True), ('200 am Schluss der Referenz', 0, 2800, True)]:
+        r = pg.evaluate('''([von, bis, ref]) => {
+          const S = { de: ['Die Kommission', 'Das Sekretariat', 'Die Direktion', 'Der Dienst', 'Die Sektion', 'Das Personal', 'Die Behörde'], fr: ['La commission', 'Le secrétariat', 'La direction', 'Le service', 'La section', 'Le personnel', "L'autorité"] };
+          const O = { de: ['das Dossier', 'die Identität', 'das Formular', 'die Dokumentation', 'das Protokoll'], fr: ['le dossier', "l'identité", 'le formulaire', 'la documentation', 'le protocole'] };
+          const Z = { de: [' prüft ', ' und meldet das Ergebnis', ' der zuständigen Stelle'], fr: [' examine ', ' et communique le résultat', ' au service compétent'] };
+          const doc = (lang, von, bis) => ({ id: 'gross-' + lang, lang, format: 'docx', type: 'bericht', name: 'gross', meta: { words: 100, classification: null, headerFooter: '' },
+            paras: Array.from({ length: bis - von }, (_, i) => { const k = von + i + 1000, z = Z[lang]; return { i, k, kind: 'p', level: 0, loc: {}, text: S[lang][k % 7] + z[0] + O[lang][k % 5] + ' ' + (k + 1000) + z[1] + z[2].repeat(k % 3) + '.' }; }) });
+          const a = ref ? doc('de', von, bis) : doc('de', 0, 2600), b = ref ? doc('fr', 0, 2600) : doc('fr', von, bis);
+          const t = performance.now(), c = DP.align.compare(a, b, {}), ms = Math.round(performance.now() - t);
+          return { ok: c.rows.filter(r => r.a.length === 1 && r.b.length === 1 && a.paras[r.a[0]].k === b.paras[r.b[0]].k).length, x02: c.findings.filter(f => f.crit === 'X02').length, x01: c.findings.filter(f => f.crit === 'X01').length, ms };
+        }''', [von, bis, ref])
+        print(f"2600 Absätze, {name}: {r['ok']} richtig zugeordnet, X02 {r['x02']}, X01 {r['x01']}, {r['ms']} ms")
+        if r['ok'] != 2600 or r['x02'] or r['x01'] != bis - von - 2600: bad.append('Band: ' + name)
     print('FEHLER:', bad if bad else 'keine')
     br.close()
     sys.exit(1 if bad else 0)

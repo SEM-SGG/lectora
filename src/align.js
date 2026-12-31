@@ -85,39 +85,53 @@
     };
     const GAP = 9, MERGE = 6;
     const plain = (p) => p.kind === 'p';
-    // Bei grossen Dokumenten nur ein Band um die Diagonale berechnen: spart Speicher, ohne die Zuordnung zu verändern
-    const full = (n + 1) * (m + 1) <= 3e6;
-    const w = full ? m : Math.max(120, Math.ceil(0.06 * Math.max(n, m)));
-    const BW = full ? m + 1 : 2 * w + 1;
-    const lo = (i) => full ? 0 : Math.min(Math.max(0, Math.round(i * m / Math.max(1, n)) - w), Math.max(0, m - BW + 1));
-    const D = new Float64Array((n + 1) * BW).fill(Infinity);
-    const T = new Uint8Array((n + 1) * BW);
-    D[0] = 0;
-    for (let i = 0; i <= n; i++) {
-      const l = lo(i), hi = Math.min(m, l + BW - 1);
-      for (let j = l; j <= hi; j++) {
-        const cur = D[i * BW + (j - l)]; if (cur === Infinity) continue;
-        const set = (ii, jj, cost, t) => { const k2 = jj - lo(ii); if (k2 < 0 || k2 >= BW) return; const k = ii * BW + k2; if (cur + cost < D[k]) { D[k] = cur + cost; T[k] = t; } };
-        if (i < n && j < m) set(i + 1, j + 1, match(i, j), 1);
-        if (i < n) set(i + 1, j, GAP + Math.min(4, la[i] / 60), 2);
-        if (j < m) set(i, j + 1, GAP + Math.min(4, lb[j] / 60), 3);
-        if (i + 1 < n && j < m && plain(A[i]) && plain(A[i + 1]) && !isHead(B[j])) set(i + 2, j + 1, MERGE + lenCost(la[i] + la[i + 1], lb[j]), 4);
-        if (i < n && j + 1 < m && plain(B[j]) && plain(B[j + 1]) && !isHead(A[i])) set(i + 1, j + 2, MERGE + lenCost(la[i], lb[j] + lb[j + 1]), 5);
+    // Bei grossen Dokumenten zuerst nur ein Band um die Diagonale berechnen: spart Zeit und Speicher. Berührt der gefundene Weg den
+    // Rand des Bandes, kann der richtige ausserhalb liegen (zusätzlicher Teil in einer Fassung): dann mit doppelter Breite neu
+    // rechnen, bis er frei liegt oder das Band die ganze Tabelle umfasst. Obergrenze der Erweiterung: 2,5e7 Zellen zu 9 Byte, also
+    // 225 MB (ganze Tabelle bis rund 5000 Absätze je Fassung). Darüber gilt der Weg im breitesten Band; er kann falsch sein.
+    const FULL = 3e6, MAX = 2.5e7;
+    const run = (w) => {
+      const full = 2 * w + 1 >= m + 1;
+      const BW = full ? m + 1 : 2 * w + 1;
+      const lo = (i) => full ? 0 : Math.min(Math.max(0, Math.round(i * m / Math.max(1, n)) - w), m - BW + 1);
+      const D = new Float64Array((n + 1) * BW).fill(Infinity);
+      const T = new Uint8Array((n + 1) * BW);
+      D[0] = 0;
+      for (let i = 0; i <= n; i++) {
+        const l = lo(i), hi = Math.min(m, l + BW - 1);
+        for (let j = l; j <= hi; j++) {
+          const cur = D[i * BW + (j - l)]; if (cur === Infinity) continue;
+          const set = (ii, jj, cost, t) => { const k2 = jj - lo(ii); if (k2 < 0 || k2 >= BW) return; const k = ii * BW + k2; if (cur + cost < D[k]) { D[k] = cur + cost; T[k] = t; } };
+          if (i < n && j < m) set(i + 1, j + 1, match(i, j), 1);
+          if (i < n) set(i + 1, j, GAP + Math.min(4, la[i] / 60), 2);
+          if (j < m) set(i, j + 1, GAP + Math.min(4, lb[j] / 60), 3);
+          if (i + 1 < n && j < m && plain(A[i]) && plain(A[i + 1]) && !isHead(B[j])) set(i + 2, j + 1, MERGE + lenCost(la[i] + la[i + 1], lb[j]), 4);
+          if (i < n && j + 1 < m && plain(B[j]) && plain(B[j + 1]) && !isHead(A[i])) set(i + 1, j + 2, MERGE + lenCost(la[i], lb[j] + lb[j + 1]), 5);
+        }
       }
-    }
-    const pairs = [];
-    let i = n, j = m;
-    while (i > 0 || j > 0) {
-      const k2 = j - lo(i);
-      const t = k2 >= 0 && k2 < BW ? T[i * BW + k2] : 0;
-      if (t === 1) { pairs.push({ a: [i - 1], b: [j - 1] }); i--; j--; }
-      else if (t === 2) { pairs.push({ a: [i - 1], b: [] }); i--; }
-      else if (t === 3) { pairs.push({ a: [], b: [j - 1] }); j--; }
-      else if (t === 4) { pairs.push({ a: [i - 2, i - 1], b: [j - 1] }); i -= 2; j--; }
-      else if (t === 5) { pairs.push({ a: [i - 1], b: [j - 2, j - 1] }); i--; j -= 2; }
-      else if (i > 0) { pairs.push({ a: [i - 1], b: [] }); i--; }
-      else { pairs.push({ a: [], b: [j - 1] }); j--; }
-    }
+      // Rand: Von hier aus kann ein Schritt (höchstens zwei Absätze je Fassung) aus dem Band fallen. Die Kanten der Tabelle zählen nicht.
+      const near = 2 + Math.ceil(2 * m / Math.max(1, n));
+      const pairs = [];
+      let i = n, j = m, edge = false;
+      while (i > 0 || j > 0) {
+        const l = lo(i), k2 = j - l;
+        const t = k2 >= 0 && k2 < BW ? T[i * BW + k2] : 0;
+        if (!t || (l > 0 && k2 < near) || (l + BW - 1 < m && BW - 1 - k2 < near)) edge = true;
+        if (t === 1) { pairs.push({ a: [i - 1], b: [j - 1] }); i--; j--; }
+        else if (t === 2) { pairs.push({ a: [i - 1], b: [] }); i--; }
+        else if (t === 3) { pairs.push({ a: [], b: [j - 1] }); j--; }
+        else if (t === 4) { pairs.push({ a: [i - 2, i - 1], b: [j - 1] }); i -= 2; j--; }
+        else if (t === 5) { pairs.push({ a: [i - 1], b: [j - 2, j - 1] }); i--; j -= 2; }
+        else if (i > 0) { pairs.push({ a: [i - 1], b: [] }); i--; }
+        else { pairs.push({ a: [], b: [j - 1] }); j--; }
+      }
+      return { pairs, edge: edge && !full };
+    };
+    const wMax = (n + 1) * (m + 1) <= MAX ? m : Math.floor((MAX / (n + 1) - 1) / 2);
+    let w = (n + 1) * (m + 1) <= FULL ? m : Math.max(120, Math.ceil(0.06 * Math.max(n, m)));
+    let res = run(w);
+    while (res.edge && w < wMax) { w = Math.min(2 * w, wMax); res = run(w); }
+    const pairs = res.pairs;
     pairs.reverse();
     return { pairs, ratio: c };
   }

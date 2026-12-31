@@ -4,12 +4,13 @@ Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ
 
 ## 2.3.1 – 2026-12-31
 
-Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls. Dateien, die sich nicht laden lassen, nennt Lectora neu in einem bleibenden Hinweis.
+Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls. Der Sprachvergleich ordnet grosse Dokumente auch dann richtig zu, wenn eine Fassung einen zusätzlichen Teil hat. Dateien, die sich nicht laden lassen, nennt Lectora neu in einem bleibenden Hinweis.
 
 ### Behoben
 
 - Die Beschriftung vor dem Vermerk darf ein Fussnotenzeichen tragen, in der Metadatentabelle («Klassifizierung*» und «INTERN» in zwei Zellen) und in einer Zeile («Klassifizierung*: INTERN»), ebenso auf Französisch und Italienisch. Eine Legende zum Zeichen, die die Stufen aufzählt, gilt nicht als Wert der Tabelle.
 - «Mention de classification : …» zählt wie «Classification : …».
+- Sprachvergleich: Hatte bei grossen Dokumenten (ab rund 1700 Absätzen je Fassung) eine Fassung einen zusätzlichen Teil, zum Beispiel einen Anhang, ordnete Lectora viele Absätze falsch zu und meldete hunderte Abweichungen, die es nicht gab. Lectora erweitert die Suche jetzt, bis der zusätzliche Teil Platz hat; der Vergleich solcher Dokumente dauert dadurch länger. Bei sehr grossen Dokumenten (über rund 5000 Absätze je Fassung) ist die Erweiterung begrenzt; ein sehr langer zusätzlicher Teil kann dort weiterhin falsche Zuordnungen ergeben.
 - Mehrere Dateien laden: Die Meldung zu einer unlesbaren oder nicht unterstützten Datei verschwand sofort hinter «3 Dokumente geprüft». Neu steht über der Dokumentliste ein Hinweis mit Dateiname und Grund, bis man ihn schliesst oder das nächste Laden gelingt. Nach «Neue Fassung laden» erscheint er auch in der Prüfansicht. Screenreader sagen ihn einmal an.
 - Bricht die Prüfung eines Dokuments mit einem Fehler ab, erscheint es nicht mehr als «Bestanden» in der Liste. Bei «Neue Fassung laden» bleibt in diesem Fall die bisherige Fassung mit ihren Entscheiden bestehen.
 - «Sitzung leeren» ist auch dann aktiv, wenn nur dieser Hinweis Dateinamen zeigt, und entfernt ihn.
