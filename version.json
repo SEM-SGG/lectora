@@ -2,8 +2,8 @@
   "version": "2.3.1",
   "date": "2026-12-31",
   "note": {
-    "de": "Lectora erkennt den Klassifizierungsvermerk auch nach «Klassifizierung*» mit Fussnotenzeichen und nach «Mention de classification».",
-    "fr": "Lectora reconnaît aussi la mention de classification après « Classification* » avec appel de note et après « Mention de classification ».",
-    "it": "Lectora riconosce l’indicazione di classificazione anche dopo «Classificazione*» con richiamo di nota e dopo «Mention de classification»."
+    "de": "Lectora erkennt mehr Schreibweisen der Klassifizierung und ordnet grosse Sprachvergleiche richtig zu.",
+    "fr": "Lectora reconnaît davantage de mentions de classification et compare mieux les grands documents.",
+    "it": "Lectora riconosce più indicazioni di classificazione e confronta meglio i documenti grandi."
   }
 }

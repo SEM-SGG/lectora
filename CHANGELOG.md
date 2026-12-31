@@ -4,12 +4,13 @@ Jede Version hat einen Eintrag. Die Überschrift hat die Form `## X.Y.Z – JJJJ
 
 ## 2.3.1 – 2026-12-31
 
-Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls.
+Lectora erkennt den Klassifizierungsvermerk nach zwei weiteren Schreibweisen der Beschriftung. Webseite und Artefakt sperren solche Dokumente jetzt ebenfalls. Der Sprachvergleich ordnet grosse Dokumente auch dann richtig zu, wenn eine Fassung einen zusätzlichen Teil hat.
 
 ### Behoben
 
 - Die Beschriftung vor dem Vermerk darf ein Fussnotenzeichen tragen, in der Metadatentabelle («Klassifizierung*» und «INTERN» in zwei Zellen) und in einer Zeile («Klassifizierung*: INTERN»), ebenso auf Französisch und Italienisch. Eine Legende zum Zeichen, die die Stufen aufzählt, gilt nicht als Wert der Tabelle.
 - «Mention de classification : …» zählt wie «Classification : …».
+- Sprachvergleich: Hatte bei grossen Dokumenten (ab rund 1700 Absätzen je Fassung) eine Fassung einen zusätzlichen Teil, zum Beispiel einen Anhang, ordnete Lectora viele Absätze falsch zu und meldete hunderte Abweichungen, die es nicht gab. Lectora erweitert die Suche jetzt, bis der zusätzliche Teil Platz hat; der Vergleich solcher Dokumente dauert dadurch länger. Bei sehr grossen Dokumenten (über rund 5000 Absätze je Fassung) ist die Erweiterung begrenzt; ein sehr langer zusätzlicher Teil kann dort weiterhin falsche Zuordnungen ergeben.
 
 ## 2.3.0 – 2026-12-29
 
