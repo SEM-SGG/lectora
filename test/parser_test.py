@@ -66,6 +66,14 @@ def watermark(d):
 def label_table(d):
     t = d.add_table(rows=2, cols=2)
     for c, x in zip([c for r in t.rows for c in r.cells], ['Version', '1.0', 'Klassifizierung', 'Vertraulich']): c.text = x
+def meta_table(label, value, legend=None):
+    """Metadatentabelle nach dem Text: Beschriftung und Wert in zwei Zellen, wahlweise mit einer Legende als Absatz direkt danach."""
+    def change(d):
+        t = d.add_table(rows=2, cols=2)
+        for c, x in zip([c for r in t.rows for c in r.cells], ['Version', '1.0', label, value]): c.text = x
+        if legend: d.add_paragraph(legend)
+    return change
+LEGENDE = '* nicht klassifiziert, INTERN, VERTRAULICH, GEHEIM'
 def in_ex_table(d):
     t = d.add_table(rows=1, cols=2); t.rows[0].cells[0].text = 'INTERN'; t.rows[0].cells[1].text = 'EXTERN'
 def custom(value):
@@ -94,6 +102,14 @@ FAELLE = [
     ('Word andere Eigenschaft.docx', parts(word(), custom('Abteilung intern und extern')), None),
     ('Word letzte Zeile.docx', word(lambda d: d.add_paragraph('VERTRAULICH')), 2),
     ('Word Metadatentabelle.docx', word(label_table), 2),
+    ('Word Metadatentabelle mit Fussnotenzeichen.docx', word(meta_table('Klassifizierung*', 'Intern')), 1),
+    ('Word Metadatentabelle mit Fussnotenzeichen und Legende.docx', word(meta_table('Klassifizierung*', 'INTERN', LEGENDE)), 1),
+    ('Word Metadatentabelle mit Fussnotenzeichen nach Leerzeichen.docx', word(meta_table('Klassifizierung *', 'Vertraulich')), 2),
+    ('Word Metadatentabelle französisch mit Fussnotenzeichen.docx', word(meta_table('Classification *', 'Interne')), 1),
+    ('Word Metadatentabelle nicht klassifiziert.docx', word(meta_table('Klassifizierung', 'Nicht klassifiziert')), None),
+    ('Word Metadatentabelle nicht klassifiziert mit Legende.docx', word(meta_table('Klassifizierung*', 'Nicht klassifiziert', LEGENDE)), None),
+    ('Word Mention de classification.docx', word(lambda d: d.add_paragraph('Mention de classification : CONFIDENTIEL')), 2),
+    ('Word Kopfzeile Mention de classification.docx', header('Mention de classification : CONFIDENTIEL'), 2),
     ('Word Tabelle INTERN und EXTERN.docx', word(in_ex_table), None),
     ('Word Wort im Text.docx', word(lambda d: d.add_paragraph('Vertraulich behandelt die Sektion alle Angaben.')), None),
     ('PowerPoint ohne Vermerk.pptx', deck(), None),
