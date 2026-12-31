@@ -97,6 +97,29 @@ with sync_playwright() as pw:
     check(pg.evaluate('DP.state.docs.length') == 0, 'kein leeres Dokument in der Liste')
     pg.context.close()
 
+    # Obergrenzen, jede für sich. Die Dateien entstehen hier und bleiben klein oder leer; «gefälscht» heisst: Das Inhaltsverzeichnis des
+    # Archivs nennt eine andere Grösse als der Inhalt. Je Fall eine neue Seite, damit keine frühere Meldung zählt
+    def gross(name, extra, sizes):
+        """Dokument mit zusätzlichen Teilen und falscher Grössenangabe je Teil (in Byte)."""
+        with zipfile.ZipFile(src) as zin, zipfile.ZipFile(tmpf(name), 'w', zipfile.ZIP_DEFLATED) as zout:
+            for n in zin.namelist(): zout.writestr(n, zin.read(n))
+            for n, d in extra.items(): zout.writestr(n, d)
+            for n, size in sizes.items(): zout.getinfo(n).file_size = size  # zipfile schreibt das Inhaltsverzeichnis erst beim Schliessen
+    def leer(name, size):
+        with open(tmpf(name), 'wb') as f: f.write(b'PK\x03\x04'); f.truncate(size)  # Anfang wie ein ZIP-Archiv, sonst Nullen
+    MB = 1024 * 1024
+    medien = lambda n: {f'word/media/gross{i}.bin': b'x' for i in range(n)}
+    leer('datei_60_mb.docx', 60 * MB); leer('datei_ueber_60_mb.docx', 60 * MB + 1)
+    gross('medien_900_mb.docx', medien(3), {n: 300 * MB for n in medien(3)}); gross('medien_1200_mb.docx', medien(4), {n: 300 * MB for n in medien(4)})
+    gross('bombe_gefaelscht.docx', {'word/header7.xml': big}, {'word/header7.xml': 1000})
+    for name, want, what in (('datei_60_mb.docx', 'lässt sich nicht lesen', 'genau 60 MB: gelesen (und ohne Inhalt abgewiesen)'), ('datei_ueber_60_mb.docx', 'ist grösser als 60 MB', '60 MB und 1 Byte: vor dem Lesen abgewiesen'),
+                             ('medien_900_mb.docx', None, 'Teile zusammen 900 MB: geladen'), ('medien_1200_mb.docx', 'entpackt grösser als 64 MB', 'Teile zusammen 1200 MB: abgewiesen'),
+                             ('bombe_gefaelscht.docx', 'entpackt grösser als 64 MB', 'Teil mit 70 MB, laut Archiv 1000 Byte: beim Entpacken gezählt und abgewiesen')):
+        pg = page(); vorher = pg.inner_text('body'); t0 = time.time(); added = load(pg, [tmpf(name)]); dt = time.time() - t0; tx = pg.inner_text('body')
+        zeile = next((z for z in tx.split('\n') if name in z), '')
+        check(added == 1 if want is None else added == 0 and want not in vorher and want in tx and name in tx, f'{what} ({added} geladen, {dt:.1f} s, «{zeile[:130]}»)')
+        pg.context.close()
+
     # ===== 2. Klassifizierungsvermerke =====
     # Artefakt-Ausgabe (hier die Testausgabe dist-local, DP.offline ist false): Dokumente mit Vermerk INTERN, VERTRAULICH oder GEHEIM
     # lädt und prüft Lectora nicht (Sperrdialog wie auf der Webseite), über Dateiauswahl, Ablegen, mehrere Dateien und «Neue Fassung laden».

@@ -1,7 +1,7 @@
 """Leser für Word, PowerPoint und PDF, mit erfundenen Dokumenten aus dem Speicher:
   1. Klassifizierungsvermerke an jeder Stelle, die Lectora durchsucht, und Dokumente, die keinen Vermerk ergeben dürfen
   2. eine DTD macht die Datei unlesbar, auch hinter einem langen Kommentar
-  3. Fuss- und Endnoten gehören zum geprüften Text; auf ungeprüfte Foliennotizen weist die Oberfläche hin
+  3. Fuss- und Endnoten gehören zum geprüften Text, verschobener Text zählt nur am neuen Ort; auf ungeprüfte Foliennotizen weist die Oberfläche hin
   4. PDF auch in Browsern, denen die neusten Funktionen fehlen (src/pdf-ergaenzung.js): im Hauptthread und im Worker der Offline-Ausgabe
 Aufruf: python3 test/parser_test.py (nach dem Build). Schluss: «FEHLER: keine»."""
 import base64, io, os, sys, time, zipfile
@@ -78,6 +78,14 @@ def dtd(pad):
         s = f['word/document.xml'].decode(); i = s.index('?>') + 2
         f['word/document.xml'] = (s[:i] + '<!--' + 'x' * pad + '--><!DOCTYPE w [<!ENTITY e "AUS-DER-DTD">]>' + s[i:]).replace('Schritt 1 ', 'Schritt &e; ').encode()
     return parts(word(), change)
+VERSCHOBEN = 'Diesen Satz, daß die Sektion entscheidet, hat jemand verschoben.'
+def moved(d):
+    """Mit Änderungsverfolgung verschobener Satz: am alten Ort (w:moveFrom) nach Schritt 1, am neuen Ort (w:moveTo) am Schluss."""
+    def move(p, tag, i):
+        p._p.append(parse_xml(f'<w:{tag}RangeStart {NS_W} w:id="{i}" w:author="A" w:date="2026-01-01T00:00:00Z" w:name="move1"/>'))
+        p._p.append(parse_xml(f'<w:{tag} {NS_W} w:id="{i + 1}" w:author="A" w:date="2026-01-01T00:00:00Z"><w:r><w:t>{VERSCHOBEN}</w:t></w:r></w:{tag}>'))
+        p._p.append(parse_xml(f'<w:{tag}RangeEnd {NS_W} w:id="{i}"/>'))
+    move(d.paragraphs[1], 'moveFrom', 900); move(d.add_paragraph(), 'moveTo', 910)
 def notes_parts(f):
     for name, tag, text in (('footnotes', 'footnote', 'Text der FUSSNOTE'), ('endnotes', 'endnote', 'Text der ENDNOTE, daß')):
         f[f'word/{name}.xml'] = f'<w:{name} {NS_W}><w:{tag} w:id="1"><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:{tag}></w:{name}>'.encode()
@@ -125,6 +133,9 @@ with sync_playwright() as pw:
     r = pg.evaluate(LOAD, ['noten.docx', b64(parts(word(), notes_parts))])
     check([p for p in r['paras'] if p[0] == 'fn'] == [['fn', 'Text der FUSSNOTE', False], ['fn', 'Text der ENDNOTE, daß', True]], 'Fussnote und Endnote gelesen, Endnote gekennzeichnet')
     check(r['t01'] == 1, 'Regeln prüfen Endnoten (T01: «daß»)')
+    r = pg.evaluate(LOAD, ['verschoben.docx', b64(word(moved))]); texte = [p[1] for p in r['paras']]
+    check([t for t in texte if VERSCHOBEN in t] == [VERSCHOBEN] and texte[-1] == VERSCHOBEN and SATZ.format(1) in texte, f'Verschobener Text zählt einmal, am neuen Ort ({sum(VERSCHOBEN in t for t in texte)}-mal gelesen)')
+    check(r['t01'] == 1, f'Regeln prüfen verschobenen Text einmal (T01: {r["t01"]} Befund)')
     pg.goto(url('parser') + '/dist-local/index.html'); pg.wait_for_selector('#file', state='attached')
     put = lambda name, data: pg.set_input_files('#file', [{'name': name, 'mimeType': 'application/octet-stream', 'buffer': data}])
     put('wasserzeichen.docx', word(watermark)); pg.wait_for_selector('#dlg[open] [data-fid="web-classif-blocked"]')

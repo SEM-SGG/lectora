@@ -23,6 +23,15 @@ with sync_playwright() as pw:
         got = [f.split(' {')[0] for f in r['f'] if f.startswith(('X11', 'X12'))]
         exp = EXPECT_NEW.get((a, b), [])
         if got != exp: print('FEHLER neue Prüfungen', a, b, got, 'erwartet', exp); bad.append((a, b))
+    # X01, Klassifizierungsvermerk: verschiedene Stufen werden gemeldet, in beiden Richtungen; gleiche Stufe oder in beiden kein Vermerk nicht
+    KLASSIF = [('klassif_intern_kopf.docx', 'klassif_vertraulich_fuss.docx', ['INTERN', 'VERTRAULICH']), ('klassif_vertraulich_fuss.docx', 'klassif_secret_kopf_fr.docx', ['VERTRAULICH', 'SECRET']),
+               ('klassif_keine.docx', 'klassif_intern_kopf.docx', ['–', 'INTERN']), ('klassif_intern_kopf.docx', 'klassif_keine.docx', ['INTERN', '–']),
+               ('klassif_vertraulich_fuss.docx', 'klassif_confidenziale_folie.pptx', None), ('klassif_keine.docx', 'weisung_de_clean.docx', None)]
+    for n in set(x for a, b, _ in KLASSIF for x in (a, b)): pg.evaluate('([n,b]) => loadDoc(n,b)', [n, b64(n)])
+    for a, b, want in KLASSIF:
+        got = pg.evaluate("([a,b]) => DP.align.compare(docs[a], docs[b], {}).findings.filter(f => f.key === 'f.X01.classif').map(f => [f.params.ref, f.params.tgt])", [a, b])
+        print('Klassifizierungsvermerke', a, '→', b, got or 'kein Befund')
+        if got != ([want] if want else []): print('FEHLER Klassifizierungsvermerke', a, b, got, 'erwartet', want); bad.append(('f.X01.classif', a, b))
     # R04 auf allen Fixtures: keine Befunde (keine falsche Paarung, kein Kürzel einer anderen Sprache)
     r04 = pg.evaluate('''() => Object.keys(docs).map(n => [n, DP.rules.runRules(docs[n], {}).findings.filter(f => f.crit === 'R04').map(f => f.key + ' «' + f.quote + '»')]).filter(x => x[1].length)''')
     print('\nR04 auf allen Fixtures:', r04 or 'keine Befunde')
