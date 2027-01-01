@@ -31,9 +31,9 @@
     "norm": "python3 tools/norm.py"
   },
   "devDependencies": {
-    "@fontsource/ibm-plex-mono": "6.0.0",
-    "@fontsource/ibm-plex-sans": "6.0.0",
-    "@fontsource/ibm-plex-serif": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.1",
+    "@fontsource/ibm-plex-sans": "6.0.1",
+    "@fontsource/ibm-plex-serif": "6.0.1",
     "axe-core": "4.14.1",
     "eslint": "10.17.0",
     "jszip": "3.10.2",
